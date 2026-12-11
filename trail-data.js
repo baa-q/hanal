@@ -11,7 +11,13 @@
  const starts=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
  const vowels=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
  function parts(c){const x=c.codePointAt(0)-44032;return [starts[Math.floor(x/588)],vowels[Math.floor(x%588/28)]];}
- const packs=Object.fromEntries(rows.map(([id,title,icon,train,check,focus])=>[id,{id,title,icon,train,check,focus}]));
+ const oldPacks=Object.fromEntries(rows.map(([id,title,icon,train,check,focus])=>[id,{id,title,icon,train,check,focus,rev:1}]));
+ const packs=Object.fromEntries(Object.entries(oldPacks).map(([id,old])=>[id,{...old,rev:2,
+  train:old.train.map(w=>({두부:'기차',타조:'사자'})[w]||w),
+  check:id==='picnic'?['모자','오이']:[...old.check]
+ }]));
+ const legacy={두부:{icon:'⬜',category:'음식'},자두:{icon:'🟣',category:'음식'},타조:{icon:'🐦',category:'동물'}};
+ const get=(id,rev)=>rev===1?oldPacks[id]:packs[id];
  function lesson(pack,shuffle){
   const words=shuffle(pack.train,'gift'),max=Math.max(...words.map(w=>w.length)),min=Math.min(...words.map(w=>w.length));
   const short=words.find(w=>w.length===min),long=words.find(w=>w!==short&&w.length===max);
@@ -27,5 +33,5 @@
    {kind:'check',unit:5,value:pack.check[0]}
   ];
  }
- root.HanalTrail=Object.freeze({packs,extra,parts,lesson});
+ root.HanalTrail=Object.freeze({packs,extra,legacy,get,parts,lesson});
 })(globalThis);

@@ -11,21 +11,21 @@ const vowels=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟ�
 const voices='아 야 어 여 오 요 우 유 으 이 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
 const sounds=[...names,...voices], all=[...cons,...vowels], label=c=>sounds[all.indexOf(c)];
 const words=[['바나나','🍌'],['나비','🦋'],['나무','🌳'],['바다','🌊'],['고구마','🍠']];
-const newEarly=()=>({version:1,position:0,trail:null,open:false,recent:[],checks:{},tries:{}});
+const newEarly=()=>({version:2,position:0,trail:null,open:false,recent:[],checks:{},tries:{}});
 const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,course:0,marks:{},vocab:{},diary:[],muted:false,species:null,growth:null,early:newEarly()});
 const validPack=id=>Object.hasOwn(routes.packs,id);
 function loadEarly(raw,at){
  const base=newEarly();
- if(!raw||typeof raw!=='object')return {...base,version:at===0?1:0};
+ if(!raw||typeof raw!=='object')return {...base,version:at===0?2:0};
  const cleanTrail=validPack(raw.trail?.pack)&&typeof raw.trail?.cycle==='string'&&Number.isInteger(raw.trail?.position)&&raw.trail.position>=0 ?
-  {pack:raw.trail.pack,cycle:raw.trail.cycle.slice(0,60),position:raw.trail.position}:null;
+  {pack:raw.trail.pack,cycle:raw.trail.cycle.slice(0,60),position:raw.trail.position,rev:raw.trail.rev===2?2:1}:null;
  const checks={};
  for(const id of Object.keys(routes.packs)){
   const check=raw.checks?.[id];
   if(check&&/^\d{4}-\d{2}-\d{2}$/.test(check.day))checks[id]=check;
  }
  const tries=Object.fromEntries(Object.entries(raw.tries||{}).filter(([key,value])=>key.length<130&&(value==='alone'||value==='retry')).slice(-100));
- return {version:raw.version===1?1:0,position:Number.isInteger(raw.position)&&raw.position>=0?raw.position:0,
+ return {version:[1,2].includes(raw.version)?raw.version:0,position:Number.isInteger(raw.position)&&raw.position>=0?raw.position:0,
   trail:cleanTrail,open:!!cleanTrail&&raw.open===true,checks,tries,
   recent:Array.isArray(raw.recent)?[...new Set(raw.recent.filter(validPack))].slice(-5):[]};
 }
@@ -67,7 +67,7 @@ function stopSound(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
-const audioClip=k=>globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+const audioClip=k=>globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 function speak(t, announce=false, more=[]){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;
@@ -168,7 +168,7 @@ function garden(){
  const view=petView(),pet=pets[view.species];
  if(!(globalThis.HanalPetArt?.paint(c,view.species,view.stage)))fallbackPet(c,view);
  $('pet-name').textContent=pet?pet.name+' 한알':view.preview?'연습 친구':'나의 작은 알';
- $('pet-mood').textContent=view.preview?'미리 보기 · 본편 알은 그대로':view.stage>=2?growthStages[view.stage]:(view.stage===1?'부화 준비 ':'알 돌보기 ')+(state.early.version===1?'':Math.min(state.at,8)+' / 8');
+ $('pet-mood').textContent=view.preview?'미리 보기 · 본편 알은 그대로':view.stage>=2?growthStages[view.stage]:(view.stage===1?'부화 준비 ':'알 돌보기 ')+(state.early.version>0?'':Math.min(state.at,8)+' / 8');
  const row=$('pet-growth');
  row.hidden=view.stage<2||view.preview;
  if(!row.hidden){
@@ -256,7 +256,7 @@ function combineQuestion(pair,consonants=introCons,shapes=introVowels){
 }
 const giftIntros=["나한테 선물 줄래? 내가 말하는 글자 카드를 차례대로 눌러 줘.","이번엔 어떤 선물일까? 내가 부르는 글자를 차례대로 찾아 줘.","우리 같이 단어를 만들어 볼까? 들리는 글자부터 하나씩 눌러 줘.","내가 말하는 선물을 만들어 줘! 잘 듣고 글자 카드를 차례대로 골라 봐."];
 function wordMission(w,turn){
- const icon=HangulCourse.symbol(w),cards=[...w],variant=turn%giftIntros.length;
+ const icon=routes.legacy[w]?.icon||HangulCourse.symbol(w),cards=[...w],variant=turn%giftIntros.length;
  const distractors=shuffled(HangulCourse.open.flatMap(x=>[...x]).filter(x=>!cards.includes(x)));
  return {id:w,title:'펫에게 선물해요',prompt:giftIntros[variant],picture:icon,
   narration:'lesson:gift-extended:'+variant,tail:beats(w),
@@ -264,8 +264,8 @@ function wordMission(w,turn){
 }
 const routeKeys=Object.keys(routes.packs);
 function mainPack(){return seededShuffle(routeKeys,'route:main')[0];}
-function routeItems(id,cycle){
- return routes.lesson(routes.packs[id],(xs,part)=>seededShuffle(xs,'route:'+id+':'+cycle+':'+part));
+function routeItems(id,cycle,rev=2){
+ return routes.lesson(routes.get(id,rev),(xs,part)=>seededShuffle(xs,'route:'+id+':'+cycle+':'+part));
 }
 function dayStamp(){
  const d=new Date();
@@ -279,7 +279,7 @@ function pendingReview(){
 const routeLibrary=()=>[...HangulCourse.library(),...Object.entries(routes.extra).map(([word,meta])=>({word,...meta,level:'open'}))];
 function readRouteWord(item,pack,isReview=false){
  const word=item.value,novel=item.kind==='check',lib=routeLibrary();
- const right=lib.find(x=>x.word===word),forbidden=novel?[...pack.train,...pack.check]:[word];
+ const right=lib.find(x=>x.word===word)||{word,...routes.legacy[word]},forbidden=novel?[...pack.train,...pack.check]:[word];
  const candidates=lib.filter(x=>x.level==='open'&&!forbidden.includes(x.word));
  const used=new Set([right.icon]),choices=[right];
  const ranked=novel?[...shuffled(candidates.filter(x=>x.category===right.category)),...shuffled(candidates)]:[...shuffled(candidates.filter(x=>pack.train.includes(x.word))),...shuffled(candidates)];
@@ -304,14 +304,14 @@ function routeQuestion(desc,pack,index,isReview=false){
   q=combineQuestion(bits,[...new Set([...taught,bits[0]])],[...new Set([...shapes,bits[1]])]);
  }else if(desc.kind==='gift')q=wordMission(desc.value,index);
  else q=readRouteWord(desc,pack,isReview);
- return {...q,route:pack.id,unit:desc.unit,step:q.step+' · '+pack.icon+' '+pack.title};
+ return {...q,route:pack.id,routeRev:pack.rev,unit:desc.unit,step:q.step+' · '+pack.icon+' '+pack.title};
 }
 function showTrail(){
  const active=state.early.trail;
  if(!active){stageMenu();return;}
- const rows=routeItems(active.pack,active.cycle),desc=rows[active.position];
+ const rows=routeItems(active.pack,active.cycle,active.rev),desc=rows[active.position];
  if(!desc){stageMenu();return;}
- showMission(routeQuestion(desc,routes.packs[active.pack],active.position));
+ showMission(routeQuestion(desc,routes.get(active.pack,active.rev),active.position));
 }
 function startTrail(resume=false){
  const freshStart=!resume||!state.early.trail;
@@ -321,7 +321,7 @@ function startTrail(resume=false){
    const unused=routeKeys.filter(x=>!used.includes(x)&&x!==previous);
    const pack=shuffled(unused.length?unused:routeKeys.filter(x=>x!==previous))[0];
    s.early.recent=[...used.filter(x=>x!==pack),pack].slice(-routeKeys.length);
-   s.early.trail={pack,cycle:Date.now().toString(36)+Math.random().toString(36).slice(2),position:0};
+   s.early.trail={pack,cycle:Date.now().toString(36)+Math.random().toString(36).slice(2),position:0,rev:2};
   }
   s.early.open=true;
  }))return;
@@ -331,12 +331,13 @@ function startReview(){
  const id=pendingReview();if(!id)return;
  if(state.early.open)change(s=>{s.early.open=false;});
  mode='review';chapter=null;openTab('play');
- showMission(routeQuestion({kind:'check',unit:5,value:routes.packs[id].check[1]},routes.packs[id],0,true));playQuestion();
+ const pack=routes.get(id,state.early.checks[id].rev||1);
+ showMission(routeQuestion({kind:'check',unit:5,value:pack.check[1]},pack,0,true));playQuestion();
  $('play-title').setAttribute('tabindex','-1');$('play-title').focus();
 }
 function updateTrailControls(){
  const active=state.early.trail;
- $('trail-resume').hidden=!active||active.position>=routeItems(active.pack,active.cycle).length;
+ $('trail-resume').hidden=!active||active.position>=routeItems(active.pack,active.cycle,active.rev).length;
  const id=pendingReview();
  $('trail-review').hidden=!id;
  if(id)$('trail-review').textContent='🌱 새 낱말 다시 읽기 · '+routes.packs[id].title;
@@ -347,17 +348,17 @@ function attemptKey(q){
 }
 function updateEarlyAnswer(s,q,first){
  const e=s.early;
- if(q.check==='now'){const previous=e.checks[q.route];if(!previous||previous.reviewed||previous.day===dayStamp())e.checks[q.route]={day:dayStamp(),first};}
+ if(q.check==='now'){const previous=e.checks[q.route];if(!previous||previous.reviewed||previous.day===dayStamp())e.checks[q.route]={day:dayStamp(),first,rev:q.routeRev};}
  if(mode==='review'){
   if(e.checks[q.route]){e.checks[q.route].reviewed=dayStamp();e.checks[q.route].reviewFirst=first;}
   return false;
  }
  if(mode==='trail'){
   e.trail.position++;
-  if(e.trail.position>=routeItems(e.trail.pack,e.trail.cycle).length)e.open=false;
+  if(e.trail.position>=routeItems(e.trail.pack,e.trail.cycle,e.trail.rev).length)e.open=false;
   return false;
  }
- const rows=routeItems(q.route,'main'),following=rows[++e.position];
+ const rows=routeItems(q.route,'main',q.routeRev),following=rows[++e.position];
  if(q.unit===1)s.at=Math.min(2,s.at+1);
  if(q.unit===2)s.at=Math.min(6,s.at+1);
  if(q.unit===3){
@@ -555,9 +556,9 @@ function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.w
  garden();
 }
 function nextStory(){
- if(state.early.version===1){
-  const id=mainPack(),rows=routeItems(id,'main'),desc=rows[state.early.position];
-  if(desc){showMission(routeQuestion(desc,routes.packs[id],state.early.position));return;}
+ if(state.early.version>0){
+  const rev=state.early.version,id=mainPack(),rows=routeItems(id,'main',rev),desc=rows[state.early.position];
+  if(desc){showMission(routeQuestion(desc,routes.get(id,rev),state.early.position));return;}
  }
  if(state.at<8){showMission(storyIntro(state.at));return;}
  if(state.word<5){showMission(wordMission(seededShuffle(HangulCourse.open,'gift')[state.word],state.word));return;}

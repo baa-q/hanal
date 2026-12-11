@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f4e6"><title>한알 · Hanal</title><link rel="stylesheet" href="./style.css?v=13"></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f9f4e6"><title>한알 · Hanal</title><link rel="stylesheet" href="./style.css?v=15"></head>
 <body><main><header><div><p class="kicker">한글로 키우는 내 친구</p><h1>한알<span>.</span></h1></div><button id="sound" class="ghost" type="button" aria-pressed="true">소리 켜짐</button></header>
 <nav aria-label="놀이 메뉴"><button id="play-tab" type="button" aria-pressed="true">한알이랑 놀기</button><button id="stage-tab" type="button" aria-pressed="false">단계 고르기</button><button id="dex-tab" type="button" aria-pressed="false">글자 도감</button><button id="words-tab" type="button" aria-pressed="false">단어 도감</button></nav>
 <section class="habitat" id="habitat" aria-label="내 펫 정원"><div id="pet-scene" class="pet-scene speaking"><div id="scene-art" class="scene-art"><canvas id="scene" width="640" height="248" aria-hidden="true"></canvas></div><div id="pet-talk" class="pet-talk"><div id="pet-story-talk"><p id="step" class="kicker"></p><h2 id="play-title"></h2><p id="prompt"></p><div id="lesson-card" hidden></div><div id="pet-work" class="pet-work" hidden aria-hidden="true"></div></div><div id="pet-word-talk" hidden><p id="word-quiz-count" class="kicker"></p><h2 id="word-quiz-title" tabindex="-1">단어 도감 퀴즈</h2><p id="word-quiz-prompt"></p><div id="word-quiz-target" class="lesson-card"></div></div></div></div><div class="pet-caption"><strong id="pet-name">나의 작은 알</strong><span id="pet-mood"></span></div><div id="pet-growth" hidden title="처음 맞힌 문제로 자라요. 같은 문제는 한 번만 세고, 쉬어도 줄어들지 않아요."><span id="pet-growth-label"></span><progress id="pet-growth-bar" value="0" max="3" aria-labelledby="pet-growth-label"></progress></div></section>
@@ -30,12 +30,16 @@
  <p class="kicker" id="diary-speaker">10 · 한알의 그림책</p>
  <div class="storybook-head"><h2 id="diary-title" tabindex="-1">한알의 그림책</h2><button id="diary-audio" class="ghost" type="button">🔊 다시 듣기</button></div>
  <div class="storybook-scene" id="book-scene" data-place="home">
-  <span class="book-deco" id="book-deco" aria-hidden="true">☁️ 🌼</span>
-  <canvas class="storybook-pet" id="book-pet" width="288" height="208" aria-hidden="true"></canvas>
-  <span class="book-prop" id="book-prop" aria-hidden="true" hidden></span>
-  <p class="book-caption" id="book-caption" hidden></p>
+  <div class="book-illustration" aria-hidden="true">
+   <span class="book-deco" id="book-deco">☁️ 🌼</span>
+   <canvas class="storybook-pet" id="book-pet" width="288" height="208"></canvas>
+   <span class="book-prop" id="book-prop" hidden></span>
+  </div>
+  <div class="book-talk">
+   <p class="book-prompt" id="book-prompt" tabindex="-1">우리 어디로 갈까?</p>
+   <p class="book-caption" id="book-caption" hidden></p>
+  </div>
  </div>
- <p class="book-prompt" id="book-prompt" tabindex="-1">우리 어디로 갈까?</p>
  <div class="book-options" id="book-options" aria-label="그림 고르기"></div>
  <div id="book-controls" class="book-controls">
   <button id="book-back" type="button" class="ghost" hidden>↶ 다시 고르기</button>
@@ -46,4 +50,4 @@
  <div class="book-shelf"><h3>내 그림책</h3><ul id="diary-entries" class="book-pages"></ul></div>
  <button id="diary-word-quiz" class="ghost" type="button">🎯 단어 도감 퀴즈</button>
 </section>
-<footer><p id="storage-note">이어하기는 이 브라우저에 저장돼요. 다른 기기와는 공유되지 않아요.</p><button id="reset" type="button" class="ghost">처음부터</button></footer></main><script src="./audio-clips.js?v=7" defer></script><script src="./curriculum-data.js?v=8" defer></script><script src="./curriculum-audio.js?v=8" defer></script><script src="./quiz-audio.js?v=11" defer></script><script src="./listening-audio.js?v=12" defer></script><script src="./course.js?v=12" defer></script><script src="./pet-art.js?v=13" defer></script><script src="./storybook-data.js?v=13" defer></script><script src="./storybook-audio.js?v=13" defer></script><script src="./trail-data.js?v=14" defer></script><script src="./trail-audio.js?v=14" defer></script><script src="./app.js?v=14" defer></script></body></html>
+<footer><p id="storage-note">이어하기는 이 브라우저에 저장돼요. 다른 기기와는 공유되지 않아요.</p><button id="reset" type="button" class="ghost">처음부터</button></footer></main><script src="./audio-clips.js?v=7" defer></script><script src="./curriculum-data.js?v=15" defer></script><script src="./curriculum-audio.js?v=8" defer></script><script src="./quiz-audio.js?v=11" defer></script><script src="./listening-audio.js?v=12" defer></script><script src="./course.js?v=12" defer></script><script src="./pet-art.js?v=13" defer></script><script src="./storybook-data.js?v=13" defer></script><script src="./storybook-audio.js?v=13" defer></script><script src="./trail-data.js?v=15" defer></script><script src="./trail-audio.js?v=14" defer></script><script src="./word-pictures-audio.js?v=15" defer></script><script src="./app.js?v=15" defer></script></body></html>

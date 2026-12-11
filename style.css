@@ -75,3 +75,14 @@
  @keyframes book-kick{50%{transform:translate(39%,-40%) rotate(25deg)}}
 }
 @media(max-width:420px){.book-controls button{font-size:.9rem;padding-inline:7px;word-break:keep-all}.book-options{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Keep the storybook's lines in the pet's speech bubble, even on narrow screens. */
+.storybook-scene{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);align-items:center;gap:7px;padding:8px;margin-bottom:12px}
+.book-illustration{position:relative;align-self:stretch;min-width:0;overflow:hidden}
+.book-illustration .book-deco{left:4%;right:auto;top:4%;font-size:clamp(1.2rem,6vw,2.65rem);letter-spacing:0;white-space:nowrap}
+.book-illustration .storybook-pet{width:min(100%,224px);bottom:12%}
+.book-illustration .book-prop{right:0;bottom:12%;font-size:clamp(1.25rem,5.6vw,2.65rem)}
+.book-talk{position:relative;min-width:0;margin-inline:1px 3px;padding:9px;background:#fffbef;border:2px solid #47664c;border-radius:12px;box-shadow:0 2px 0 #47664c}
+.book-talk::before{content:'';position:absolute;left:-6px;top:50%;width:8px;height:8px;background:inherit;border:solid #47664c;border-width:0 0 2px 2px;transform:rotate(45deg)}
+.book-talk .book-prompt{margin:0;font-size:clamp(.88rem,4vw,1.22rem);line-height:1.4;overflow-wrap:anywhere}
+.book-talk .book-caption{position:static;margin:6px 0 0;font-size:clamp(.88rem,4vw,1.15rem);padding:5px;border-color:#d5ddb9;background:#f1f4dd;overflow-wrap:anywhere}

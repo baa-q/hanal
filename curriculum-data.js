@@ -55,9 +55,9 @@ globalThis.HangulLibrary=Object.freeze([
     "level": "open"
   },
   {
-    "word": "두부",
-    "icon": "🧊",
-    "category": "음식",
+    "word": "기차",
+    "icon": "🚂",
+    "category": "사물",
     "level": "open"
   },
   {
@@ -97,9 +97,9 @@ globalThis.HangulLibrary=Object.freeze([
     "level": "open"
   },
   {
-    "word": "자두",
-    "icon": "🟣",
-    "category": "음식",
+    "word": "버스",
+    "icon": "🚌",
+    "category": "사물",
     "level": "open"
   },
   {
@@ -151,8 +151,8 @@ globalThis.HangulLibrary=Object.freeze([
     "level": "open"
   },
   {
-    "word": "타조",
-    "icon": "🐦",
+    "word": "사자",
+    "icon": "🦁",
     "category": "동물",
     "level": "open"
   },
@@ -247,8 +247,8 @@ globalThis.HangulLibrary=Object.freeze([
     "level": "simple"
   },
   {
-    "word": "잠자리",
-    "icon": "🪰",
+    "word": "벌",
+    "icon": "🐝",
     "category": "동물",
     "level": "simple"
   },
@@ -277,8 +277,8 @@ globalThis.HangulLibrary=Object.freeze([
     "level": "simple"
   },
   {
-    "word": "방",
-    "icon": "🛏️",
+    "word": "창문",
+    "icon": "🪟",
     "category": "사물",
     "level": "simple"
   },
@@ -391,9 +391,9 @@ globalThis.HangulLibrary=Object.freeze([
     "level": "hard"
   },
   {
-    "word": "맑다",
-    "icon": "🌤️",
-    "category": "자연",
+    "word": "칫솔",
+    "icon": "🪥",
+    "category": "사물",
     "level": "hard"
   },
   {
@@ -457,8 +457,8 @@ globalThis.HangulLibrary=Object.freeze([
     "level": "vowel"
   },
   {
-    "word": "왜가리",
-    "icon": "🪿",
+    "word": "괴물",
+    "icon": "👾",
     "category": "동물",
     "level": "vowel"
   },
