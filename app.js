@@ -62,7 +62,7 @@ function soundButton(){
  $('sound').setAttribute('aria-pressed',String(!state.muted));
  $('sound').textContent=state.muted?'소리 꺼짐':'소리 켜짐';
 }
-$('sound').onclick=()=>{change(s=>{s.muted=!s.muted;});if(state.muted){audioRequest++;stopSound();}soundButton();};
+$('sound').onclick=()=>{change(s=>{s.muted=!s.muted;});if(state.muted){audioRequest++;stopSound();}soundButton();if(!state.muted&&tab==='play')playQuestion();};
 const rect=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
 function garden(){
  const c=$('scene').getContext('2d'),r=(...a)=>rect(c,...a);
@@ -82,20 +82,20 @@ function garden(){
  $('pet-mood').textContent=state.at>=8?'먹이·선물 '+state.fed+'개 · 오늘도 반가워!':'알 돌보기 '+Math.min(state.at,8)+' / 8';
 }
 const missions=[
- {title:'몇 번 들릴까요?',prompt:'“나–비”를 말하면서 몇 번인지 세어봐요.',say:'나, 비',intro:'소리를 듣고, 들린 수만큼 점이 있는 카드를 골라요. 나, 비.',dots:true,opts:['한 번','두 번','세 번'],answer:'두 번',step:'01 · 소리 놀이'},
- {title:'이번에는 몇 번?',prompt:'“바–나–나”를 톡톡 나눠봐요.',say:'바, 나, 나',intro:'이번엔 몇 번 들릴까요? 바, 나, 나.',dots:true,opts:['두 번','세 번','네 번'],answer:'세 번',step:'01 · 소리 놀이'},
- {title:'니은을 찾아요',prompt:'알이 찾는 카드는 니은이에요.',say:'니은',opts:['ㄴ','ㅁ','ㄱ'],answer:'ㄴ',step:'02 · 글자 조각',mark:'ㄴ'},
- {title:'미음을 찾아요',prompt:'알이 찾는 카드는 미음이에요.',say:'미음',opts:['ㅂ','ㄴ','ㅁ'],answer:'ㅁ',step:'02 · 글자 조각',mark:'ㅁ'},
- {title:'아 소리를 찾아요',prompt:'“아” 소리가 나는 카드를 골라요.',say:'아',opts:['ㅏ','ㅗ','ㅣ'],answer:'ㅏ',step:'02 · 글자 조각',mark:'ㅏ'},
- {title:'오 소리를 찾아요',prompt:'“오” 소리가 나는 카드를 골라요.',say:'오',opts:['ㅜ','ㅏ','ㅗ'],answer:'ㅗ',step:'02 · 글자 조각',mark:'ㅗ'},
- {title:'나를 만들어요',prompt:'ㄴ과 ㅏ를 차례대로 눌러서 “나”를 만들어요.',say:'나',opts:['ㄴ','ㅏ','ㅗ'],seq:['ㄴ','ㅏ'],word:'나',step:'03 · 알 깨우기'},
- {title:'모를 만들어요',prompt:'ㅁ과 ㅗ를 차례대로 눌러서 “모”를 만들어요.',say:'모',opts:['ㅏ','ㅁ','ㅗ'],seq:['ㅁ','ㅗ'],word:'모',step:'03 · 알 깨우기'}
+ {title:'몇 번 들릴까요?',prompt:'내가 내는 소리를 들어 봐. 들린 만큼 점이 있는 카드를 눌러 줄래?',say:'나, 비',narration:'question:count1',dots:true,opts:['한 번','두 번','세 번'],answer:'두 번',step:'01 · 소리 놀이'},
+ {title:'이번에는 몇 번?',prompt:'이번엔 내가 몇 번 소리를 낼까? 잘 들어 봐!',say:'바, 나, 나',narration:'question:count2',dots:true,opts:['두 번','세 번','네 번'],answer:'세 번',step:'01 · 소리 놀이'},
+ {title:'니은을 찾아요',prompt:'내가 찾는 자음이야. 니은 카드를 골라 줄래?',say:'니은',narration:'question:egg:ㄴ',opts:['ㄴ','ㅁ','ㄱ'],answer:'ㄴ',step:'02 · 글자 조각',mark:'ㄴ'},
+ {title:'미음을 찾아요',prompt:'내가 찾는 자음이야. 미음 카드를 골라 줄래?',say:'미음',narration:'question:egg:ㅁ',opts:['ㅂ','ㄴ','ㅁ'],answer:'ㅁ',step:'02 · 글자 조각',mark:'ㅁ'},
+ {title:'아 소리를 찾아요',prompt:'내가 내는 소리를 들어 봐. 아, 이 모음 카드를 골라 줄래?',say:'아',narration:'question:egg:ㅏ',opts:['ㅏ','ㅗ','ㅣ'],answer:'ㅏ',step:'02 · 글자 조각',mark:'ㅏ'},
+ {title:'오 소리를 찾아요',prompt:'내가 내는 소리를 들어 봐. 오, 이 모음 카드를 골라 줄래?',say:'오',narration:'question:egg:ㅗ',opts:['ㅜ','ㅏ','ㅗ'],answer:'ㅗ',step:'02 · 글자 조각',mark:'ㅗ'},
+ {title:'나를 만들어요',prompt:'니은이랑 아를 차례로 눌러서, 나를 만들어 줄래?',say:'나',narration:'question:join:나',opts:['ㄴ','ㅏ','ㅗ'],seq:['ㄴ','ㅏ'],word:'나',step:'03 · 알 깨우기'},
+ {title:'모를 만들어요',prompt:'미음이랑 오를 차례로 눌러 줘. 모를 만들면 내가 태어날 거야!',say:'모',narration:'question:join:모',opts:['ㅏ','ㅁ','ㅗ'],seq:['ㅁ','ㅗ'],word:'모',step:'03 · 알 깨우기'}
 ];
 function random(n){return Math.floor(Math.random()*n);}
 function shuffled(options){const a=[...options];for(let i=a.length-1;i>0;i--){const j=random(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
 function wordMission(){
  const [w,icon]=words[state.word%words.length];const cards=[...w];
- return {title:'펫에게 선물해요',prompt:icon+' '+cards.join(' · ')+' 카드를 차례대로 눌러요.',say:w,opts:shuffled([...new Set([...cards,cards.includes('모')?'나':'모'])]),seq:cards,word:w,step:'04 · 단어 놀이'};
+ return {title:'펫에게 선물해요',prompt:icon+' 나한테 선물 줄래? '+cards.join(' · ')+' 카드를 차례대로 눌러 줘.',say:w,narration:'question:word:'+w,opts:shuffled([...new Set([...cards,cards.includes('모')?'나':'모'])]),seq:cards,word:w,step:'04 · 단어 놀이'};
 }
 function practiceMission(){
  const group=set==='vowels'?vowels:cons;
@@ -105,8 +105,8 @@ function practiceMission(){
  const match=set==='vowels';
  const rest=shuffled(group.filter(c=>c!==answer)).slice(0,2);
  return {title:match?'같은 모음을 찾아요':'자음 카드를 찾아요',
-  prompt:match?'이 모음과 같은 모양을 고르세요: '+answer:label(answer)+' 카드를 골라요.',
-  say:label(answer),opts:shuffled([answer,...rest]),answer,step:'도감 미니게임',mark:answer};
+  prompt:match?'내가 보여 주는 모음과 같은 모양을 찾아 줄래? '+answer:'내가 찾는 자음이야. '+label(answer)+' 카드를 골라 줄래?',
+  say:label(answer),narration:'question:dex:'+answer,opts:shuffled([answer,...rest]),answer,step:'도감 미니게임',mark:answer};
 }
 function openTab(next){
  tab=next;$('play').hidden=next!=='play';$('dex').hidden=next!=='dex';
@@ -126,12 +126,12 @@ function renderDex(){
  $('dex-grid').replaceChildren(...els);
  for(const k of ['consonants','vowels'])$(k).setAttribute('aria-pressed',String(set===k));
 }
-let done=false, stamp=null, heard=false;
-function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word};done=false;heard=false;assembled=[];
- $('step').textContent=q.step;$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
+let done=false, stamp=null, startedAudio=false;
+function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word};done=false;assembled=[];
+ $('step').textContent=q.step+' · '+(state.at>=8?'🐰 토끼가 말해요':'🥚 알이 말해요');$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
  $('feedback').textContent='';$('continue').hidden=true;
  $('choices').classList.toggle('dot-choices',Boolean(q.dots));
- $('listen').textContent=q.dots?'🔊 소리 듣기':'♪ 다시 듣기';
+ $('listen').textContent=startedAudio?'↻ 문제 다시 듣기':'🔊 시작하며 문제 듣기';
  $('choices').replaceChildren(...q.opts.map(value=>{const b=document.createElement('button');b.type='button';
   if(q.dots){
    const n=['한 번','두 번','세 번','네 번'].indexOf(value)+1;
@@ -147,7 +147,7 @@ function nextStory(){showMission(missions[state.at]||wordMission());}
 function nextPractice(){
  showMission(practiceMission());
  // Entry and Next are user taps, so mobile autoplay restrictions are respected.
- speak(quiz.say,true);
+ playQuestion();
 }
 function adopt(latest){
  const storyChanged=latest.epoch!==state.epoch||latest.at!==state.at||latest.word!==state.word;
@@ -192,11 +192,17 @@ function choose(btn,value){
  speak(quiz.word||quiz.say);
  $('continue').hidden=false;$('continue').focus();
 }
-$('continue').onclick=()=>{if(mode==='practice'){nextPractice();}else{nextStory();if(quiz.dots)playQuestion();}$('choices').querySelector('button')?.focus();};
-function playQuestion(){if(state.muted){$('feedback').textContent='소리가 꺼져 있어요. 위에서 소리를 켜주세요.';return;}if(!speak(!heard&&quiz.intro?quiz.intro:quiz.say,true))$('feedback').textContent='눈으로 함께 읽어요: '+quiz.say;else heard=true;}
-$('listen').onclick=playQuestion;
-$('play-tab').onclick=()=>{openTab('play');if(mode==='practice'){mode='story';nextStory();}};
-$('dex-tab').onclick=()=>openTab('dex');
+$('continue').onclick=()=>{if(mode==='practice'){nextPractice();}else{nextStory();playQuestion();}$('choices').querySelector('button')?.focus();};
+function playQuestion(showMuted=false){
+ if(!quiz||(done&&!showMuted))return;
+ if(state.muted){if(showMuted)$('feedback').textContent='소리가 꺼져 있어요. 위에서 소리를 켜주세요.';return;}
+ const narration=quiz.narration;
+ if(!speak(globalThis.HangulClips?.[narration]?narration:quiz.prompt,true))return;
+ startedAudio=true;$('listen').textContent='↻ 문제 다시 듣기';
+}
+$('listen').onclick=()=>playQuestion(true);
+$('play-tab').onclick=()=>{openTab('play');if(mode==='practice'){mode='story';nextStory();}playQuestion();};
+$('dex-tab').onclick=()=>{audioRequest++;stopSound();openTab('dex');};
 for(const k of ['consonants','vowels'])$(k).onclick=()=>{set=k;$('letter-info').textContent='';renderDex();};
 $('practice').onclick=()=>{mode='practice';openTab('play');nextPractice();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
 $('reset').onclick=()=>{if(!confirm('알친구와 글자 도감의 진도를 모두 지우고 처음부터 할까요?'))return;state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));mode='story';audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
