@@ -1,22 +1,7 @@
 'use strict';
 (function(root){
- const openFallback={
-  바나나:'🍌',나비:'🦋',나무:'🌳',바다:'🌊',고구마:'🍠',모자:'🧢',토끼:'🐰',오이:'🥒',우유:'🥛',두부:'◻️',포도:'🍇',여우:'🦊'
- };
- const icons={...openFallback,달:'🌙',밤:'🌰',문:'🚪',콩:'🫘',밥:'🍚',공:'⚽',옷:'👕',꽃:'🌸',밖:'🏡',닭:'🐔',앉다:'🪑',없다:'🫙',새:'🐦',네모:'🟦',과자:'🍪',귀:'👂',의자:'🪑',왜:'❓',외투:'🧥',우산:'☂️',빗방울:'🌧️'};
- const library=()=>root.HangulLibrary||Object.entries(openFallback).map(([word,icon])=>({word,icon,category:'낱말',level:'open'}));
- const symbol=w=>library().find(x=>x.word===w)?.icon||icons[w]||'⭐';
- const texts={
-  read:'글자를 보고, 내가 받을 선물 그림을 골라 줄래?',
-  simple:'글자 아래에 받침 하나를 붙여서, 내가 찾는 낱말을 만들어 줄래?',
-  hard1:'글자 맨 아래를 잘 봐. 내가 말한 낱말은 어느 카드일까?',
-  hard2:'받침 두 개가 나란히 들어 있어. 내가 말한 낱말을 찾아 줄래?',
-  vowel:'모음 조각을 눌러서 내가 찾는 낱말을 만들어 줄래?',
-  sentenceRead:'쪽지를 읽어 봐. 무슨 뜻인지 맞는 그림을 골라 줄래?',
-  sentenceBuild:'단어 카드를 순서대로 눌러서 내 쪽지를 만들어 줄래?',
-  story:'두 문장을 잘 읽고, 먼저 일어난 장면부터 골라 줄래?',
-  diary:'오늘 무엇을 했는지, 네가 고른 단어로 일기를 만들어 줄래?'
- };
+ const library=()=>root.HangulLibrary;
+ const symbol=w=>library().find(x=>x.word===w)?.icon||'⭐';
  const specs={
   read:{n:5,title:'선물 가게',sub:'글자만 보고 그림 찾아요',icon:'🎁'},
   simple:{n:6,title:'한알의 방',sub:'기본 받침 하나를 붙여요',icon:'🛋️'},
@@ -26,76 +11,121 @@
   diary:{n:0,title:'모험 일기',sub:'내가 만든 문장을 남겨요',icon:'📔'}
  };
  const order=['read','simple','hard','vowel','sentence'];
- const readWords=['나비','모자','우유','토끼','나무','바다','오이','포도','여우','고구마','바나나'];
- const openingRead=['나비','나무','바다','바나나','고구마'];
- const simple=[
-  ['다','ㄹ','달','ㄱ','ㅁ'],['바','ㅁ','밤','ㄴ','ㄹ'],['무','ㄴ','문','ㄱ','ㅁ'],
-  ['코','ㅇ','콩','ㄹ','ㅁ'],['바','ㅂ','밥','ㄹ','ㅁ'],['고','ㅇ','공','ㄴ','ㄱ']
+ const starts=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
+ const vowels=[...'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ'];
+ const ends=['',...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
+ const basicCoda=[...'ㄱㄴㄹㅁㅂㅇ'];
+ const basicVowel=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'];
+ const doubleCoda=[...'ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ'];
+ const hangul=(a,b,c='')=>String.fromCodePoint(44032+(starts.indexOf(a)*21+vowels.indexOf(b))*28+ends.indexOf(c));
+ function split(char){const n=char.codePointAt(0)-44032;return [starts[Math.floor(n/588)],vowels[Math.floor(n%588/28)],ends[n%28]];}
+ const swap=(word,i,value)=>[...word].map((c,p)=>p===i?value:c).join('');
+ const advanced=(word,i)=>({word,i,id:word+':'+i});
+ const extraListening='해바라기 사슴벌레 무당벌레 초코우유 종이접기 무지개 눈사람 손가락 코끼리 펭귄 거북이 강아지 병아리 달 구름 별 눈 비 손 발 코 귀 집 공 책 꽃 빵 밥 곰 개 차 말 배 귤 사탕 풍선 도토리'.split(' ');
+ const listen=[...new Set([...library().map(x=>x.word),...extraListening])].filter(w=>w.length>=1&&w.length<=4);
+ const open=library().filter(x=>x.level==='open').map(x=>x.word);
+ const basic=library().filter(x=>x.level==='simple').flatMap(({word})=>[...word].flatMap((c,i)=>basicCoda.includes(split(c)[2])?[advanced(word,i)]:[]));
+ const hard=library().filter(x=>x.level==='hard').flatMap(({word})=>[...word].flatMap((c,i)=>{const end=split(c)[2];return end&&!basicCoda.includes(end)?[{...advanced(word,i),double:doubleCoda.includes(end)}]:[];}));
+ const complex=library().filter(x=>x.level==='vowel').flatMap(({word})=>[...word].flatMap((c,i)=>!basicVowel.includes(split(c)[1])?[advanced(word,i)]:[]));
+ const links=[
+  ['꽃','이','꼬치'],['옷','을','오슬'],['잎','이','이피'],['닭','이','달기'],['밭','에','바테'],
+  ['책','을','채글'],['밥','을','바블'],['컵','에','커페'],['빗','이','비시'],['국','이','구기']
  ];
- const hardWords=[
-  ['옷','온','옹'],['꽃','꼰','꼭'],['밖','박','밥'],
-  ['닭','달','닥'],['앉다','안다','알다'],['없다','업다','입다']
+ const reading=[
+  ['문을 열어요.','🚪'],['아기가 자요.','🛏️'],['빵을 먹어요.','🍞'],['공을 차요.','⚽'],
+  ['신발을 신어요.','👟'],['책을 읽어요.','📖'],['모자를 써요.','🧢'],['손을 씻어요.','🧼'],
+  ['우유를 마셔요.','🥛'],['그림을 그려요.','🎨'],['우산을 펴요.','☂️'],['꽃을 봐요.','🌸'],
+  ['피아노를 쳐요.','🎹'],['자전거를 타요.','🚲'],['전화를 해요.','☎️'],['이를 닦아요.','🪥']
  ];
- const vowels=[
-  ['ㅅ','ㅐ','','새','ㅏ','ㅔ'],['ㄴ','ㅔ','모','네모','ㅏ','ㅐ'],
-  ['ㄱ','ㅘ','자','과자','ㅏ','ㅗ'],['ㄱ','ㅟ','','귀','ㅜ','ㅚ'],
-  ['ㅇ','ㅢ','자','의자','ㅣ','ㅔ'],['ㅇ','ㅙ','','왜','ㅚ','ㅏ'],
-  ['ㅇ','ㅚ','투','외투','ㅘ','ㅣ']
+ const building=[
+  ['오리가','물에서','놀아요.'],['고양이가','의자에서','자요.'],['내가','사과를','먹어요.'],
+  ['동생이','가방을','메요.'],['우리가','책을','읽어요.'],['친구가','노래를','불러요.'],
+  ['아기가','우유를','마셔요.'],['엄마가','빵을','구워요.'],['아빠가','공을','차요.'],
+  ['내가','바다에서','헤엄쳐요.'],['친구가','자전거를','타요.'],['우리가','그림을','그려요.']
  ];
- const sentenceEyes=[
-  {text:'문을 열어요.',answers:['문 열기','잠자기','바나나 먹기'],illustrations:['🚪','🛏️','🍌'],solution:'문 열기'},
-  {text:'토끼가 자요.',answers:['잠자기','문 열기','뛰어가기'],illustrations:['🛏️','🚪','🏃'],solution:'잠자기'}
+ const stories=[
+  [['비가 와요','🌧️'],['우산을 펴요','☂️']], [['공이 굴러가요','⚽'],['아이가 공을 주워요','🙋']],
+  [['신발을 신어요','👟'],['공원으로 가요','🌳']], [['씨를 심어요','🌱'],['꽃이 피어요','🌸']],
+  [['손을 씻어요','🧼'],['빵을 먹어요','🍞']], [['달이 떠요','🌙'],['아이가 자요','🛏️']],
+  [['물감을 꺼내요','🎨'],['그림을 벽에 걸어요','🖼️']], [['눈이 와요','❄️'],['눈사람을 만들어요','⛄']],
+  [['우유를 따라요','🥛'],['아기가 우유를 마셔요','🍼']], [['편지를 써요','✍️'],['편지를 보내요','📮']]
  ];
- function items(id,mode='story'){
-  if(id==='read')return mode==='chapter'?Math.max(readWords.length,library().filter(x=>x.level==='open').length):openingRead.length;
-  return specs[id]?.n??0;
- }
- function advancedQuestion(id,num,shuffle,mode='story'){
+ const groups={
+  read:[open], simple:[basic], hard:[hard.filter(x=>!x.double),hard.filter(x=>x.double),links],
+  vowel:[complex], sentence:[reading,building,stories]
+ };
+ // Keep the main adventure checkpoints and difficulty progression compatible with existing saves.
+ const layout={hard:[0,0,0,1,1,1,2],sentence:[0,0,1,2]};
+ const prompts={
+  read:'글자를 보고, 내가 받을 선물 그림을 골라 줄래?',
+  simple:'받침 하나를 붙여서, 내가 찾는 낱말을 만들어 줄래?',
+  hard1:'글자 맨 아래를 잘 봐. 내가 말한 낱말은 어느 카드일까?',
+  hard2:'받침 두 개가 나란히 들어 있어. 내가 말한 낱말을 찾아 줄래?',
+  vowel:'모음 조각을 눌러서 내가 찾는 낱말을 만들어 줄래?',
+  sentenceRead:'쪽지를 읽어 봐. 무슨 뜻인지 맞는 그림을 골라 줄래?',
+  sentenceBuild:'단어 카드를 순서대로 눌러서 내 쪽지를 만들어 줄래?',
+  story:'두 문장을 잘 읽고, 먼저 일어난 장면부터 골라 줄래?'
+ };
+ const key=row=>typeof row==='string'?row:Array.isArray(row)?JSON.stringify(row):row.id;
+ function question(id,group,row,shuffle){
   const step='0'+(order.indexOf(id)+5)+' · '+specs[id].title;
+  const base={step,id:key(row)};
   if(id==='read'){
-   const pool=mode==='chapter'?[...new Set([...readWords,...library().filter(x=>x.level==='open').map(x=>x.word)])]:openingRead;
-   const word=pool[num%pool.length],used=new Set([symbol(word)]);
-   const other=shuffle(pool.filter(w=>w!==word)).filter(w=>{const i=symbol(w);if(used.has(i))return false;used.add(i);return true;}).slice(0,2);
-   const opts=shuffle([word,...other]);
-   return {title:'어떤 그림일까?',prompt:texts.read,card:word,opts,answer:word,visual:Object.fromEntries(opts.map(w=>[w,symbol(w)])),hint:'library:'+word,narration:'lesson:read',step,learn:word};
+   const word=row,seen=new Set([symbol(word)]);
+   const others=shuffle(open.filter(w=>w!==word)).filter(w=>{const i=symbol(w);if(seen.has(i))return false;seen.add(i);return true;}).slice(0,2);
+   const opts=shuffle([word,...others]);
+   return {...base,title:'어떤 그림일까?',prompt:prompts.read,card:word,opts,answer:word,visual:Object.fromEntries(opts.map(w=>[w,symbol(w)])),hint:'library:'+word,narration:'lesson:read',learn:word};
   }
-  if(id==='simple'){
-   const [seed,end,word,...decoys]=simple[num%simple.length];
-   return {title:word+'을 만들어 줘',prompt:texts.simple,card:seed+' → '+word+' '+symbol(word),seed,opts:shuffle([end,...decoys]),answer:end,word,assembly:'coda',narration:'lesson:simple',tail:['library:'+word],step,learn:word};
+  if(id==='simple'||id==='vowel'){
+   const {word,i}=row,[a,b,c]=split(word[i]),isCoda=id==='simple';
+   const answer=isCoda?c:b;
+   const seed=isCoda?swap(word,i,hangul(a,b)):a;
+   const masked=swap(word,i,a+' □'+(c?' '+c:''));
+   const choices=isCoda?basicCoda:vowels;
+   return {...base,title:isCoda?'받침을 붙여요':'모음 조각을 찾아요',prompt:prompts[id],
+    card:isCoda?symbol(word)+' '+word+' · '+seed+' → '+word:masked,seed,
+    puzzle:isCoda?null:{word,icon:symbol(word),i,initial:a,coda:c},
+    opts:shuffle([answer,...shuffle(choices.filter(x=>x!==answer)).slice(0,2)]),answer,word,
+    assembly:isCoda?'coda':'vowel',narration:'lesson:'+id,tail:['library:'+word],learn:word};
   }
   if(id==='hard'){
-   if(num===6)return {title:'소리가 이어져요',prompt:'꽃에 ‘이’를 붙인 글자를 골라 줘. 소리도 같이 들어 봐!',card:'꽃 + 이',opts:shuffle(['꽃이','꽃','꼬치']),answer:'꽃이',narration:'lesson:link-sound',step,learn:'꽃'};
-   const [word,...decoys]=hardWords[num%hardWords.length];
-   return {title:num>=3?'겹받침을 찾아요':'받침을 자세히 봐요',prompt:num>=3?texts.hard2:texts.hard1,card:symbol(word),opts:shuffle([word,...decoys]),answer:word,narration:num>=3?'lesson:hard-double':'lesson:hard-single',tail:['library:'+word],step,learn:word};
-  }
-  if(id==='vowel'){
-   const [initial,answer,suffix,word,...decoys]=vowels[num%vowels.length];
-   return {title:'모음 조각을 찾아요',prompt:texts.vowel,card:symbol(word)+' '+word+' · '+initial+' + ＿'+(suffix?' + '+suffix:''),seed:initial,opts:shuffle([answer,...decoys]),answer,word,assembly:'vowel',narration:'lesson:vowel',tail:['library:'+word],step,learn:word};
-  }
-  if(id==='sentence'){
-   if(num<2){
-    const row=sentenceEyes[num];
-    return {title:'쪽지를 읽고 움직여요',prompt:texts.sentenceRead,card:row.text,opts:shuffle(row.answers),answer:row.solution,visual:Object.fromEntries(row.answers.map((x,i)=>[x,row.illustrations[i]])),narration:'lesson:sentence-read',hint:'sentence:'+row.text,step};
+   if(group===2){
+    const [word,suffix,heard]=row,joined=word+suffix;
+    return {...base,title:'소리가 이어져요',prompt:'두 글자를 붙였을 때의 글자를 골라 줘. 이어지는 소리도 들어 봐!',card:word+'　'+suffix,
+     opts:shuffle([joined,word,heard]),answer:joined,narration:'quiz:link',tail:['quiz:text:'+joined],learn:word,growthKey:'link:'+joined};
    }
-   if(num===2){
-    const seq=['토끼가','바나나를','먹어요.'],card=seq.join(' ');
-    return {title:'문장 카드를 이어요',prompt:texts.sentenceBuild,card,opts:shuffle([...seq,'자요.']),seq,word:card,narration:'lesson:sentence-build',hint:'sentence:'+card,step};
-   }
-   const card='비가 와요. 토끼가 우산을 펴요.';
-   return {title:'장면을 순서대로 골라요',prompt:texts.story,card,opts:shuffle(['비가 와요','우산을 펴요','해가 떠요']),seq:['비가 와요','우산을 펴요'],visual:{'비가 와요':'🌧️','우산을 펴요':'☂️','해가 떠요':'☀️'},narration:'lesson:story-two',hint:'sentence:'+card,step};
+   const {word,i}=row,[a,b,c]=split(word[i]),double=group===1;
+   const sound=end=>[...'ㄱㄲㄳㄺㅋ'].includes(end)?'ㄱ':[...'ㄴㄵㄶ'].includes(end)?'ㄴ':[...'ㄷㅅㅆㅈㅊㅌㅎ'].includes(end)?'ㄷ':[...'ㄹㄼㄽㄾㅀ'].includes(end)?'ㄹ':[...'ㄻㅁ'].includes(end)?'ㅁ':[...'ㄿㅂㅄㅍ'].includes(end)?'ㅂ':end;
+   const distinct=x=>x&&x!==c&&sound(x)!==sound(c);
+   const wrongEnds=double?[shuffle(doubleCoda.filter(distinct))[0],shuffle(basicCoda.filter(distinct))[0]]:shuffle(ends.filter(x=>!doubleCoda.includes(x)&&distinct(x))).slice(0,2);
+   const wrong=wrongEnds.map(x=>swap(word,i,hangul(a,b,x)));
+   return {...base,title:double?'겹받침을 찾아요':'받침을 자세히 봐요',prompt:double?prompts.hard2:prompts.hard1,card:symbol(word),
+    opts:shuffle([word,...wrong]),answer:word,narration:double?'lesson:hard-double':'lesson:hard-single',tail:['library:'+word],learn:word};
   }
-  return null;
+  if(group===0){
+   const [card,icon]=row,opts=shuffle([row,...shuffle(reading.filter(x=>x!==row)).slice(0,2)]);
+   return {...base,title:'쪽지를 읽고 움직여요',prompt:prompts.sentenceRead,card,opts:opts.map(x=>x[0]),answer:card,
+    visual:Object.fromEntries(opts.map(x=>[x[0],x[1]])),narration:'lesson:sentence-read',hint:'quiz:text:'+card};
+  }
+  if(group===1){
+   const seq=row,card=seq.join(' '),decoy=shuffle(building.map(x=>x[2]).filter(x=>!seq.includes(x)))[0];
+   return {...base,title:'문장 카드를 이어요',prompt:prompts.sentenceBuild,card,opts:shuffle([...seq,decoy]),seq,word:card,
+    narration:'lesson:sentence-build',hint:'quiz:text:'+card};
+  }
+  const seq=row.map(x=>x[0]),card=seq.join('. ')+'.',icons=new Set(row.map(x=>x[1]));
+  const other=shuffle(reading).find(([text,icon])=>!icons.has(icon)&&!seq.includes(text.slice(0,-1)));
+  const distractor=other[0].slice(0,-1),opts=shuffle([...seq,distractor]);
+  return {...base,title:'장면을 순서대로 골라요',prompt:prompts.story,card,opts,seq,
+   visual:Object.fromEntries([...row,[distractor,other[1]]]),narration:'lesson:story-two',hint:'quiz:text:'+card};
  }
  function linear(index){
-  let offset=0;
   for(const id of order){
-   const n=items(id);
-   if(index<offset+n)return [id,index-offset,specs[id]];
-   offset+=n;
+   if(index<specs[id].n)return [id,index,specs[id]];
+   index-=specs[id].n;
   }
   return null;
  }
- const total=order.reduce((n,id)=>n+items(id),0);
- root.HangulCourse=Object.freeze({specs,order,items,advancedQuestion,linear,total,library,symbol,texts});
+ const total=order.reduce((n,id)=>n+specs[id].n,0);
+ const spoken=[...links.map(([w,s])=>w+s),...reading.map(x=>x[0]),...building.map(x=>x.join(' ')),...stories.map(x=>x.map(y=>y[0]).join('. ')+'.')];
+ root.HangulCourse=Object.freeze({specs,order,groups,layout,question,key,linear,total,library,symbol,listen,open,hangul,basicVowel,spoken});
 })(globalThis);
-

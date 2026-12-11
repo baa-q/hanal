@@ -13,3 +13,26 @@
 #word-quiz-start{margin:9px 0 10px}#word-quiz-prompt{margin-top:5px}#word-quiz .choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}#word-quiz .choices button{min-width:0;min-height:64px;padding-inline:4px;overflow-wrap:anywhere;font-size:clamp(1rem,4.5vw,1.3rem)}#word-quiz-feedback{min-height:1.5em;color:#435d49;font-weight:650;font-size:.93rem}#word-quiz-back{margin-top:8px}#diary-word-quiz{margin-top:7px}
 
 #pet-growth{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center;justify-content:space-between;padding:3px 13px 9px;background:#edfacf;color:#3e5e41;font-size:.76rem;font-weight:680}#pet-growth-bar{flex:1;min-width:45px;max-width:190px;height:.57rem;accent-color:#437452}
+
+/* The question is the pet's speech, not a separate card below the garden. */
+.pet-scene.speaking{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:10px;background:linear-gradient(#c9ebed 0 52%,#ecedce 52%);padding:10px}
+.pet-scene.speaking .scene-art{aspect-ratio:1.29;overflow:hidden;border-radius:12px;isolation:isolate}
+.pet-scene.speaking canvas{position:absolute;max-width:none;width:auto;height:100%;left:50%;transform:translateX(-50%)}
+.pet-talk{position:relative;min-width:0;background:#fffdf4;border:2px solid #365344;border-radius:13px;padding:clamp(8px,2.4vw,15px);box-shadow:0 2px 0 #365344}
+.pet-talk::before{content:'';position:absolute;left:-7px;top:50%;width:10px;height:10px;border:solid #365344;border-width:0 0 2px 2px;background:inherit;transform:rotate(45deg)}
+.pet-talk h2{font-size:clamp(1rem,4.1vw,1.55rem);line-height:1.24;margin:3px 0 5px;word-break:keep-all;overflow-wrap:anywhere}
+.pet-talk #prompt,.pet-talk #word-quiz-prompt{font-size:clamp(.79rem,3.3vw,1rem);line-height:1.42;word-break:keep-all;overflow-wrap:anywhere}
+.pet-talk .kicker{font-size:clamp(.62rem,2.5vw,.77rem);line-height:1.3;letter-spacing:0}
+.pet-talk #lesson-card,.pet-talk .lesson-card{font-size:clamp(.93rem,4vw,1.6rem);padding:5px 7px;margin:6px 0 0;line-height:1.35}
+.pet-talk .pet-work,.pet-talk .pet-work.pet-long{position:static;width:max-content;max-width:100%;margin-top:7px;padding:3px;box-shadow:none;border-width:1px}
+.pet-talk .pet-work::after{display:none}
+.habitat+.card{margin-top:13px}
+.pet-talk .vowel-puzzle{text-align:center}
+.vowel-model{display:block;font-size:1em;margin-bottom:3px}
+.vowel-row{display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap}
+.vowel-tile{background:#fffdf4;border:1px solid #c6b98f;border-radius:6px;padding:3px 5px;min-width:1.3em}
+.vowel-parts{display:inline-grid;grid-template-columns:auto auto;place-items:center;gap:2px;line-height:1}
+.vowel-gap{width:.82em;height:.82em;border:2px dashed #6a8a6a;border-radius:3px;background:#e8efde}
+.vowel-coda{grid-column:1/-1;font-size:.82em}
+@media(max-width:420px){.pet-scene.speaking{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:8px;padding:8px}.pet-scene.speaking .scene-art{aspect-ratio:1.02}.dot-choices button{min-width:46px}}
+.vowel-gap.filled{width:auto;height:auto;min-width:.82em;border:0;background:transparent;color:#306244;line-height:1}

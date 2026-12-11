@@ -49,7 +49,7 @@ function stopSound(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
-const audioClip=k=>globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+const audioClip=k=>globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 function speak(t, announce=false, more=[]){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;
@@ -65,7 +65,7 @@ function speak(t, announce=false, more=[]){
   }
   const engine=window.speechSynthesis, voice=engine?.getVoices().find(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang));
   if(!voice||!('SpeechSynthesisUtterance' in window)||next.startsWith('lesson:'))return false;
-  const spoken=next.replace(/^(library|sentence):/,'');
+  const spoken=next.replace(/^(library|sentence|quiz:text|quiz:beat):/,'');
   const u=new SpeechSynthesisUtterance(spoken);u.lang='ko-KR';u.voice=voice;u.rate=.82;
   u.onend=()=>{if(request===audioRequest)part();};u.onerror=failure;
   engine.speak(u);return true;
@@ -83,15 +83,20 @@ function pickSpecies(){
  catch{return petKinds[Math.floor(Math.random()*petKinds.length)];}
 }
 function lessonGrowth(id,q){
- return 'lesson:'+id+':'+(id==='hard'&&q.card==='꽃 + 이'?q.card:q.learn||q.word||q.card||q.title);
+ return 'lesson:'+id+':'+(q.growthKey||q.learn||q.word||q.card||q.title);
 }
 function baselineGrowth(s){
  const records={};
  for(let i=0;i<Math.min(s.word,words.length);i++)records['gift:'+words[i][0]]=true;
- for(let i=0;i<s.course;i++){
-  const row=HangulCourse.linear(i);
-  if(row)records[lessonGrowth(row[0],HangulCourse.advancedQuestion(row[0],row[1],items=>[...items]))]=true;
- }
+ const legacy=[
+  ['read','나비','나무','바다','바나나','고구마'],
+  ['simple','달','밤','문','콩','밥','공'],
+  ['hard','옷','꽃','밖','닭','앉다','없다','link:꽃이'],
+  ['vowel','새','네모','과자','귀','의자','왜','외투'],
+  ['sentence','문을 열어요.','토끼가 자요.','토끼가 바나나를 먹어요.','비가 와요. 토끼가 우산을 펴요.']
+ ];
+ const keys=legacy.flatMap(([id,...targets])=>targets.map(t=>'lesson:'+id+':'+t));
+ for(const key of keys.slice(0,s.course))records[key]=true;
  if(s.diary.length)records['diary:first']=true;
  return records;
 }
@@ -157,41 +162,131 @@ function garden(){
  }
  $('diary-speaker').textContent='10 · 모험 일기 · '+petSpeaker();
 }
-const missions=[
- {title:'몇 번 들릴까요?',prompt:'내가 내는 소리를 들어 봐. 들린 만큼 점이 있는 카드를 눌러 줄래?',say:'나, 비',narration:'question:count1',dots:true,opts:['한 번','두 번','세 번'],answer:'두 번',step:'01 · 소리 놀이'},
- {title:'이번에는 몇 번?',prompt:'이번엔 내가 몇 번 소리를 낼까? 잘 들어 봐!',say:'바, 나, 나',narration:'question:count2',dots:true,opts:['두 번','세 번','네 번'],answer:'세 번',step:'01 · 소리 놀이'},
- {title:'니은을 찾아요',prompt:'내가 찾는 자음이야. 니은 카드를 골라 줄래?',say:'니은',narration:'question:egg:ㄴ',opts:['ㄴ','ㅁ','ㄱ'],answer:'ㄴ',step:'02 · 글자 조각',mark:'ㄴ'},
- {title:'미음을 찾아요',prompt:'내가 찾는 자음이야. 미음 카드를 골라 줄래?',say:'미음',narration:'question:egg:ㅁ',opts:['ㅂ','ㄴ','ㅁ'],answer:'ㅁ',step:'02 · 글자 조각',mark:'ㅁ'},
- {title:'아 소리를 찾아요',prompt:'내가 내는 소리를 들어 봐. 아, 이 모음 카드를 골라 줄래?',say:'아',narration:'question:egg:ㅏ',opts:['ㅏ','ㅗ','ㅣ'],answer:'ㅏ',step:'02 · 글자 조각',mark:'ㅏ'},
- {title:'오 소리를 찾아요',prompt:'내가 내는 소리를 들어 봐. 오, 이 모음 카드를 골라 줄래?',say:'오',narration:'question:egg:ㅗ',opts:['ㅜ','ㅏ','ㅗ'],answer:'ㅗ',step:'02 · 글자 조각',mark:'ㅗ'},
- {title:'나를 만들어요',prompt:'니은이랑 아를 차례로 눌러서, 나를 만들어 줄래?',say:'나',narration:'question:join:나',opts:['ㄴ','ㅏ','ㅗ'],seq:['ㄴ','ㅏ'],word:'나',combine:'across',step:'03 · 알 깨우기'},
- {title:'모를 만들어요',prompt:'미음이랑 오를 차례로 눌러 줘. 모를 만들면 내가 태어날 거야!',say:'모',narration:'question:join:모',opts:['ㅏ','ㅁ','ㅗ'],seq:['ㅁ','ㅗ'],word:'모',combine:'down',step:'03 · 알 깨우기'}
-];
-function random(n){return Math.floor(Math.random()*n);}
-function shuffled(options){const a=[...options];for(let i=a.length-1;i>0;i--){const j=random(i+1);[a[i],a[j]]=[a[j],a[i]];}return a;}
-const giftIntros=["나한테 선물 줄래? 내가 말하는 글자 카드를 차례대로 눌러 줘.","이번엔 어떤 선물일까? 내가 부르는 글자를 차례대로 찾아 줘.","우리 같이 단어를 만들어 볼까? 들리는 글자부터 하나씩 눌러 줘.","내가 말하는 선물을 만들어 줘! 잘 듣고 글자 카드를 차례대로 골라 봐."];
-const catalogGifts=[...words,...HangulCourse.library().filter(entry=>entry.level==='open'&&!words.some(([word])=>word===entry.word)).map(entry=>[entry.word,entry.icon])];
-const chapters={sound:{start:0,end:2},cards:{start:2,end:6},combine:{start:6,end:8},gift:{start:0,end:catalogGifts.length}};
-function wordMission(index=state.word){
- const [w,icon]=catalogGifts[index%catalogGifts.length],cards=[...w],variant=index%giftIntros.length;
- const known=words.some(([word])=>word===w);
- return {title:'펫에게 선물해요',prompt:icon+' '+giftIntros[variant]+' ('+cards.join(' · ')+')',say:w,
-   narration:known?'question:word:'+(variant?variant+':':'')+w:'lesson:gift-extended:'+variant,tail:known?[]:['library:'+w],
-   opts:shuffled([...new Set([...cards,cards.includes('모')?'나':'모'])]),seq:cards,word:w,gift:true,step:'04 · 단어 놀이'};
+function shuffleWith(options,rng){
+ const out=[...options];
+ for(let i=out.length-1;i>0;i--){
+  const j=Math.floor(rng()*(i+1));[out[i],out[j]]=[out[j],out[i]];
+ }
+ return out;
 }
-function showChapter(){showMission(chapter.advanced?HangulCourse.advancedQuestion(chapter.kind,chapter.index,shuffled,'chapter'):chapter.kind==='gift'?wordMission(chapter.index):missions[chapter.index]);}
+const shuffled=xs=>shuffleWith(xs,Math.random);
+const quizKey='hanal.quiz-decks.v1';
+const memoryDecks={};
+function getDecks(){
+ try{return JSON.parse(localStorage.getItem(quizKey))||{};}catch{return memoryDecks;}
+}
+function saveDecks(next){
+ Object.assign(memoryDecks,next);
+ try{localStorage.setItem(quizKey,JSON.stringify(next));}catch{}
+}
+function initialSeed(){
+ const decks=getDecks();
+ if(typeof decks.seed==='string')return decks.seed;
+ decks.seed=Date.now().toString(36)+Math.random().toString(36).slice(2);
+ saveDecks(decks);
+ return decks.seed;
+}
+const storySeed=initialSeed();
+function seededShuffle(xs,tag){
+ let seed=2166136261;
+ for(const c of storySeed+':'+state.epoch+':'+tag)seed=Math.imul(seed^c.charCodeAt(0),16777619);
+ return shuffleWith(xs,()=>{
+  seed=(seed+0x6D2B79F5)|0;
+  let x=Math.imul(seed^(seed>>>15),1|seed);
+  x^=x+Math.imul(x^(x>>>7),61|x);
+  return ((x^(x>>>14))>>>0)/4294967296;
+ });
+}
+function nextFromDeck(tag,items){
+ const byId=new Map(items.map(item=>[HangulCourse.key(item),item]));
+ const saved=getDecks(), decks=saved.epoch===state.epoch?saved.practice||{}:{};
+ const previous=decks[tag];
+ let remaining=Array.isArray(previous?.remaining)?previous.remaining.filter(k=>byId.has(k)):[];
+ if(!remaining.length){
+  remaining=shuffled([...byId.keys()]);
+  if(remaining.length>1&&remaining[0]===previous?.last)[remaining[0],remaining[1]]=[remaining[1],remaining[0]];
+ }
+ const id=remaining.shift();
+ decks[tag]={last:id,remaining};
+ saveDecks({seed:storySeed,epoch:state.epoch,practice:decks});
+ return byId.get(id);
+}
+const counts=['한 번','두 번','세 번','네 번'];
+const beats=w=>[...w].map(c=>'quiz:beat:'+c);
+function countQuestion(word){
+ return {id:word,title:'몇 번 들릴까요?',prompt:'내가 들려주는 말을 잘 들어 봐. 소리가 난 만큼 점 카드를 골라 줄래?',
+  narration:'quiz:count',tail:beats(word),dots:true,opts:counts,answer:counts[word.length-1],step:'01 · 소리 놀이'};
+}
+const introCons=cons.slice(0,14);
+const introVowels=HangulCourse.basicVowel;
+const down=new Set([...'ㅗㅛㅜㅠㅡ']);
+const introAcross=introVowels.filter(v=>!down.has(v)),introDown=introVowels.filter(v=>down.has(v));
+const sameVowel=['ㅐㅔ','ㅒㅖ','ㅙㅚㅞ'];
+function cardQuestion(answer,group){
+ const consonant=cons.includes(answer),similar=consonant?'':(sameVowel.find(x=>x.includes(answer))||'');
+ return {id:answer,title:consonant?'자음을 찾아요':'모음을 찾아요',prompt:consonant?'내가 부르는 자음 카드를 찾아 줄래?':'내가 내는 모음 소리를 들어 봐. 어떤 글자 카드일까?',
+  narration:consonant?'quiz:consonant':'quiz:vowel',tail:[label(answer)],
+  opts:shuffled([answer,...shuffled(group.filter(x=>x!==answer&&!similar.includes(x))).slice(0,2)]),answer,mark:answer,step:'02 · 글자 조각'};
+}
+const pairs=(letters,shapes)=>letters.flatMap(c=>shapes.map(v=>c+v));
+function combineQuestion(pair,consonants=introCons,shapes=introVowels){
+ const [c,v]=pair,word=HangulCourse.hangul(c,v);
+ return {id:word,title:word+'를 만들어요',prompt:'자음이랑 모음을 차례로 눌러서 '+word+'를 만들어 줄래?',
+  narration:'quiz:combine',tail:[label(c),label(v)],seq:[c,v],word,combine:down.has(v)?'down':'across',step:'03 · 알 깨우기',
+  opts:shuffled([c,v,...shuffled(consonants.filter(x=>x!==c)).slice(0,1),...shuffled(shapes.filter(x=>x!==v)).slice(0,1)])};
+}
+const giftIntros=["나한테 선물 줄래? 내가 말하는 글자 카드를 차례대로 눌러 줘.","이번엔 어떤 선물일까? 내가 부르는 글자를 차례대로 찾아 줘.","우리 같이 단어를 만들어 볼까? 들리는 글자부터 하나씩 눌러 줘.","내가 말하는 선물을 만들어 줘! 잘 듣고 글자 카드를 차례대로 골라 봐."];
+function wordMission(w,turn){
+ const icon=HangulCourse.symbol(w),cards=[...w],variant=turn%giftIntros.length;
+ const distractors=shuffled(HangulCourse.open.flatMap(x=>[...x]).filter(x=>!cards.includes(x)));
+ return {id:w,title:'펫에게 선물해요',prompt:icon+' '+giftIntros[variant]+' ('+cards.join(' · ')+')',
+  narration:'lesson:gift-extended:'+variant,tail:beats(w),
+  opts:shuffled([...new Set(cards),...new Set(distractors.slice(0,1))]),seq:cards,word:w,gift:true,step:'04 · 단어 놀이'};
+}
+function storyIntro(index){
+ if(index<2){
+  const pool=HangulCourse.listen.filter(w=>index===0?w.length<=2:w.length>=3);
+  return countQuestion(seededShuffle(pool,'listen:'+index)[0]);
+ }
+ // Use the same examples introduced in stage 2 when combining in stage 3.
+ const letters=seededShuffle(introCons,'intro-c').slice(0,2);
+ const shapes=[seededShuffle(introAcross,'intro-wide')[0],seededShuffle(introDown,'intro-down')[0]];
+ if(index<6){
+  const consonant=index<4;
+  return cardQuestion(consonant?letters[index-2]:shapes[index-4],consonant?introCons:introVowels);
+ }
+ return combineQuestion(letters[index-6]+shapes[index-6],introCons,introVowels);
+}
+const chapterSize={sound:6,cards:8,combine:6,gift:6,read:6,simple:6,hard:7,vowel:7,sentence:6};
+const chapterLayout={sound:[1,2,3,4,2,3],cards:[0,0,0,0,1,1,1,1],combine:[0,1,0,1,0,1],sentence:[0,1,2,0,1,2]};
+function showChapter(){
+ const {kind,index,advanced}=chapter;
+ const group=chapter.layout[index]??0;
+ const draw=(xs)=>nextFromDeck(kind+':'+group,xs);
+ if(kind==='sound')return showMission(countQuestion(draw(HangulCourse.listen.filter(w=>w.length===group))));
+ if(kind==='cards'){const chars=group?vowels:cons;return showMission(cardQuestion(draw(chars),chars));}
+ if(kind==='combine')return showMission(combineQuestion(draw(pairs(introCons,group?introDown:introAcross))));
+ if(kind==='gift')return showMission(wordMission(draw(HangulCourse.open),index));
+ if(advanced)return showMission(HangulCourse.question(kind,group,draw(HangulCourse.groups[kind][group]),shuffled));
+}
+function storyLesson(kind,index){
+ const groups=HangulCourse.layout[kind],group=groups?.[index]??0;
+ const offset=groups?groups.slice(0,index).filter(x=>x===group).length:index;
+ const ordered=seededShuffle(HangulCourse.groups[kind][group],kind+':'+group);
+ return HangulCourse.question(kind,group,ordered[offset%ordered.length],shuffled);
+}
 function startChapter(kind){
- if(kind==='diary'){ openDiary(true);return; }
- const advanced=Boolean(HangulCourse.specs[kind]),range=chapters[kind]||(advanced?{start:0,end:HangulCourse.items(kind,'chapter')}:null);if(!range)return;
- mode='chapter';chapter={...range,kind,index:range.start,hatched:false,advanced};
+ if(kind==='diary'){openDiary(true);return;}
+ const end=chapterSize[kind];if(!end)return;
+ const baseLayout=chapterLayout[kind]||HangulCourse.layout[kind]||[];
+ const layout=kind==='sound'||kind==='combine'?shuffled(baseLayout):baseLayout;
+ mode='chapter';chapter={end,kind,index:0,hatched:false,advanced:Boolean(HangulCourse.specs[kind]),layout};
  openTab('play');showChapter();playQuestion();
  $('play-title').setAttribute('tabindex','-1');$('play-title').focus();
 }
 function practiceMission(){
  const group=set==='vowels'?vowels:cons;
- const min=Math.min(...group.map(c=>state.marks[c]||0));
- const pool=group.filter(c=>(state.marks[c]||0)===min);
- const answer=pool[random(pool.length)];
+ const answer=nextFromDeck('dex:'+set,group);
  const match=set==='vowels';
  const rest=shuffled(group.filter(c=>c!==answer)).slice(0,2);
  return {title:match?'같은 모음을 찾아요':'자음 카드를 찾아요',
@@ -200,6 +295,12 @@ function practiceMission(){
 }
 function openTab(next){
  tab=next;
+ const playing=next==='play',wordQuiz=next==='word-quiz';
+ $('pet-talk').hidden=!playing&&!wordQuiz;
+ $('pet-story-talk').hidden=!playing;
+ $('pet-word-talk').hidden=!wordQuiz;
+ $('pet-scene').classList.toggle('speaking',playing||wordQuiz);
+ (playing?$('pet-story-talk'):$('scene-art')).append($('pet-work'));
  for(const [panel,button] of [['play','play-tab'],['dex','dex-tab'],['stages','stage-tab'],['word-book','words-tab']]){
   $(panel).hidden=next!==panel;$(button).setAttribute('aria-pressed',String(next===panel||(panel==='stages'&&next==='diary')||(panel==='word-book'&&next==='word-quiz')));
  }
@@ -271,10 +372,29 @@ function showPetWork(value,{correct=true,complete=false}={}){
  }else { const selected=tile(quiz.visual?.[value]??value,0,true);if(value.length>3&&!quiz.visual)selected.classList.add('pet-phrase'); }
  host.replaceChildren(row);
 }
+function fillLessonCard(q){
+ const card=$('lesson-card');
+ card.classList.toggle('vowel-puzzle',Boolean(q.puzzle));
+ card.hidden=!q.card;
+ if(!q.puzzle){card.textContent=q.card||'';return;}
+ const {word,icon,i,initial,coda}=q.puzzle;
+ function part(text,style){const span=document.createElement('span');span.textContent=text;span.className=style;return span;}
+ const model=part(icon+' '+word,'vowel-model');
+ const row=part('','vowel-row');
+ for(const [index,c] of [...word].entries()){
+  if(index!==i){row.append(part(c,'vowel-tile'));continue;}
+  const parts=part('','vowel-tile vowel-parts');
+  parts.append(part(initial,'vowel-initial'));
+  const gap=part('','vowel-gap');gap.setAttribute('role','img');gap.setAttribute('aria-label','모음 빈칸');parts.append(gap);
+  if(coda)parts.append(part(coda,'vowel-coda'));
+  row.append(parts);
+ }
+ card.replaceChildren(model,row);
+}
 let done=false, stamp=null, startedAudio=false;
 function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course};done=false;assembled=[];clearPetWork();
  $('step').textContent=(mode==='chapter'?'연습 · ':'')+q.step+' · '+petSpeaker();$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
- $('lesson-card').textContent=q.card||'';$('lesson-card').hidden=!q.card;
+ fillLessonCard(q);
  $('hint-audio').hidden=!q.hint;
  $('feedback').textContent='';$('continue').hidden=true;$('continue').textContent='다음 놀이 →';
  $('choices').classList.toggle('dot-choices',Boolean(q.dots));
@@ -292,11 +412,11 @@ function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.w
  garden();
 }
 function nextStory(){
- if(state.at<8){showMission(missions[state.at]);return;}
- if(state.word<5){showMission(wordMission());return;}
+ if(state.at<8){showMission(storyIntro(state.at));return;}
+ if(state.word<5){showMission(wordMission(seededShuffle(HangulCourse.open,'gift')[state.word],state.word));return;}
  const lesson=HangulCourse.linear(state.course);
  if(!lesson){openDiary(false);return;}
- showMission(HangulCourse.advancedQuestion(lesson[0],lesson[1],shuffled));
+ showMission(storyLesson(lesson[0],lesson[1]));
 }
 
 function nextPractice(){
@@ -363,7 +483,11 @@ function choose(btn,value){
  });
  if(!ok||!advanced){if(mode==='story')nextStory();return;}
  done=true;btn.classList.add('correct');
- const hatch=quiz.word==='모'&&(mode==='story'&&stamp.at===7||mode==='chapter'&&chapter.kind==='combine'&&chapter.index===7);
+ if(quiz.puzzle){
+  const gap=$('lesson-card').querySelector('.vowel-gap');
+  gap.textContent=value;gap.classList.add('filled');gap.removeAttribute('role');gap.removeAttribute('aria-label');
+ }
+ const hatch=mode==='story'&&stamp.at===7||mode==='chapter'&&chapter.kind==='combine'&&chapter.index===chapter.end-1;
  if(hatch&&mode==='chapter')chapter.hatched=true;
  garden();showPetWork(value,{complete:true});
  if(hatch&&mode==='story'){
