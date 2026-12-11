@@ -19,8 +19,8 @@
  };
  const specs={
   read:{n:5,title:'선물 가게',sub:'글자만 보고 그림 찾아요',icon:'🎁'},
-  simple:{n:6,title:'토끼 방',sub:'기본 받침 하나를 붙여요',icon:'🛋️'},
-  hard:{n:7,title:'토끼 마당',sub:'다른 받침과 겹받침을 만나요',icon:'🏡'},
+  simple:{n:6,title:'한알의 방',sub:'기본 받침 하나를 붙여요',icon:'🛋️'},
+  hard:{n:7,title:'한알의 마당',sub:'다른 받침과 겹받침을 만나요',icon:'🏡'},
   vowel:{n:7,title:'모음 마을',sub:'복잡한 모음으로 글자를 만들어요',icon:'🏘️'},
   sentence:{n:4,title:'쪽지함',sub:'문장을 읽고 행동하거나 만들어요',icon:'💌'},
   diary:{n:0,title:'모험 일기',sub:'내가 만든 문장을 남겨요',icon:'📔'}
