@@ -71,7 +71,7 @@ function soundButton(){
  $('sound').setAttribute('aria-pressed',String(!state.muted));
  $('sound').textContent=state.muted?'소리 꺼짐':'소리 켜짐';
 }
-$('sound').onclick=()=>{change(s=>{s.muted=!s.muted;});if(state.muted){audioRequest++;stopSound();}soundButton();if(!state.muted&&tab==='play')playQuestion();};
+$('sound').onclick=()=>{change(s=>{s.muted=!s.muted;});if(state.muted){audioRequest++;stopSound();}soundButton();if(!state.muted&&tab==='play')playQuestion();else if(tab==='word-quiz'){wordQuizSoundButton();if(!state.muted)playWordQuiz();}};
 const rect=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
 function petIsRabbit(){return tab==='diary'||(mode==='chapter'?(chapter.kind==='gift'||chapter.advanced||chapter.hatched):state.at>=8);}
 function garden(){
@@ -136,9 +136,10 @@ function practiceMission(){
 function openTab(next){
  tab=next;
  for(const [panel,button] of [['play','play-tab'],['dex','dex-tab'],['stages','stage-tab'],['word-book','words-tab']]){
-  $(panel).hidden=next!==panel;$(button).setAttribute('aria-pressed',String(next===panel||(panel==='stages'&&next==='diary')));
+  $(panel).hidden=next!==panel;$(button).setAttribute('aria-pressed',String(next===panel||(panel==='stages'&&next==='diary')||(panel==='word-book'&&next==='word-quiz')));
  }
  $('diary').hidden=next!=='diary';
+ $('word-quiz').hidden=next!=='word-quiz';
  if(next!=='play')clearPetWork();
  if(next==='dex')renderDex();
  if(next==='word-book')renderWords();
@@ -238,6 +239,7 @@ function nextPractice(){
  playQuestion();
 }
 function adopt(latest){
+ if(latest.epoch!==state.epoch)resetWordQuiz();
  const storyChanged=latest.epoch!==state.epoch||latest.at!==state.at||latest.word!==state.word||latest.course!==state.course;
  state=latest;storageNote();soundButton();garden();
  if(state.muted){audioRequest++;stopSound();}
@@ -245,6 +247,7 @@ function adopt(latest){
  if(tab==='dex')renderDex();
  if(tab==='word-book')renderWords();
  if(tab==='diary')renderDiary();
+ if(tab==='word-quiz'){if(!wordRound)nextWordQuiz();else wordQuizSoundButton();}
 }
 window.addEventListener('storage',event=>{
  if(event.key===KEY){
@@ -334,7 +337,7 @@ for(const b of $('stages').querySelectorAll('[data-chapter]'))b.onclick=()=>star
 $('dex-tab').onclick=()=>{audioRequest++;stopSound();openTab('dex');};
 for(const k of ['consonants','vowels'])$(k).onclick=()=>{set=k;$('letter-info').textContent='';renderDex();};
 $('practice').onclick=()=>{mode='practice';chapter=null;openTab('play');nextPractice();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
-$('reset').onclick=()=>{if(!confirm('본편 진도, 글자·단어 도감과 모험 일기를 모두 지우고 처음부터 할까요?'))return;state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
+$('reset').onclick=()=>{if(!confirm('본편 진도, 글자·단어 도감과 모험 일기를 모두 지우고 처음부터 할까요?'))return;resetWordQuiz();state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
 const labelsByLevel={open:'받침 없음',simple:'기본 받침',hard:'어려운 받침',vowel:'복잡한 모음'};
 const allWords=HangulCourse.library();
 for(const name of [...new Set(allWords.map(x=>x.category))])$('word-category').add(new Option(name,name));
@@ -356,6 +359,95 @@ function renderWords(){
 }
 $('words-tab').onclick=()=>{audioRequest++;stopSound();$('word-picked').textContent='';openTab('word-book');$('word-book-title').focus();};
 for(const field of ['word-category','word-level','word-search'])$(field).addEventListener('input',renderWords);
+
+let wordDeck=[],wordRound=null,wordPass=0,wordNumber=0;
+const wordPicture=entry=>entry.icon.replace(/[\uFE0E\uFE0F]/g,'');
+const quizLevels=['open','simple','hard','vowel'];
+function resetWordQuiz(){
+ wordDeck=[];wordRound=null;wordPass=0;wordNumber=0;
+}
+function newWordDeck(previous){
+ // Place each shuffled level across the whole pass so bigger groups cannot crowd out smaller ones.
+ const groups=quizLevels.map(level=>shuffled(allWords.filter(word=>word.level===level)));
+ const ordered=groups.flatMap(group=>group.map((word,i)=>({word,rank:(i+Math.random())/group.length}))).sort((a,b)=>a.rank-b.rank).map(item=>item.word);
+ if(ordered.length>1&&ordered[0]===previous)[ordered[0],ordered[1]]=[ordered[1],ordered[0]];
+ return ordered;
+}
+function wordQuizSoundButton(){
+ $('word-quiz-listen').disabled=state.muted;
+ $('word-quiz-listen').textContent=state.muted?'🔇 위에서 소리 켜기':'🔊 다시 듣기';
+}
+function playWordQuiz(){
+ if(wordRound)speak('library:'+wordRound.entry.word);
+}
+function renderWordQuiz(){
+ const {entry,reading,options,solved,selected,feedback}=wordRound;
+ $('word-quiz-count').textContent=wordPass+'바퀴 · '+wordNumber+' / '+allWords.length;
+ $('word-quiz-title').textContent=reading?'단어를 보고 그림을 골라요':'소리를 듣고 단어를 골라요';
+ $('word-quiz-prompt').textContent=reading?'토끼가 보여 준 낱말과 어울리는 그림을 골라 줄래?':'토끼가 부른 낱말 카드를 찾아 줄래?';
+ $('word-quiz-target').textContent=reading?entry.word:'🎧 무슨 단어일까?';
+ $('word-quiz-feedback').textContent=feedback;
+ $('word-quiz-next').hidden=!solved;
+ $('word-quiz-choices').replaceChildren(...options.map(option=>{
+  const button=document.createElement('button');button.type='button';
+  button.textContent=reading?option.icon:option.word;
+  button.setAttribute('aria-label',option.word);
+  if(reading)button.classList.add('picture-choice');
+  if(solved&&option===entry)button.classList.add('correct');
+  else if(selected===option)button.classList.add('try-again');
+  button.disabled=solved;
+  button.onclick=()=>selectWordQuiz(option);
+  return button;
+ }));
+ wordQuizSoundButton();
+}
+function nextWordQuiz(){
+ const previous=wordRound?.entry;
+ if(!wordDeck.length){wordDeck=newWordDeck(previous);wordPass++;wordNumber=0;}
+ const entry=wordDeck.shift();
+ if(!entry)return;
+ wordNumber++;
+ // An odd-sized pass flips the mode on every word in the next pass.
+ const reading=(wordNumber+(wordPass-1)*allWords.length)%2===1;
+ const sameLevel=shuffled(allWords.filter(item=>item.level===entry.level&&item!==entry));
+ const fallback=shuffled(allWords.filter(item=>item.level!==entry.level));
+ const seenPictures=new Set([wordPicture(entry)]),others=[];
+ for(const item of [...sameLevel,...fallback]){
+  if(reading&&seenPictures.has(wordPicture(item)))continue;
+  seenPictures.add(wordPicture(item));others.push(item);
+  if(others.length===2)break;
+ }
+ wordRound={entry,reading,options:shuffled([entry,...others]),solved:false,selected:null,feedback:''};
+ renderWordQuiz();
+}
+function selectWordQuiz(option){
+ if(!wordRound||wordRound.solved)return;
+ wordRound.selected=option;
+ const right=option===wordRound.entry;
+ wordRound.solved=right;
+ const replies=['found','found2','found3','found4'];
+ const response=right?'feedback:'+replies[(wordNumber-1)%replies.length]:'feedback:retry';
+ wordRound.feedback=reactionLines[response]+(right?' '+wordRound.entry.icon+' '+wordRound.entry.word:'');
+ renderWordQuiz();
+ if(right){
+  $('word-quiz-next').focus();
+  speak(response,false,['library:'+option.word]);
+ }else{
+  $('word-quiz-choices').querySelector('.try-again').focus();
+  speak(response,false,['library:'+wordRound.entry.word]);
+ }
+}
+function openWordQuiz(){
+ audioRequest++;stopSound();openTab('word-quiz');
+ if(!wordRound)nextWordQuiz();else renderWordQuiz();
+ $('word-quiz-title').focus();
+ playWordQuiz();
+}
+$('word-quiz-start').onclick=openWordQuiz;
+$('diary-word-quiz').onclick=openWordQuiz;
+$('word-quiz-next').onclick=()=>{nextWordQuiz();$('word-quiz-title').focus();playWordQuiz();};
+$('word-quiz-back').onclick=()=>$('words-tab').click();
+$('word-quiz-listen').onclick=playWordQuiz;
 const places={바다:'🌊',마을:'🏘️',공원:'🌳','우리 집':'🏠'};
 function buildDiary(){
  $('diary-text').value=$('diary-who').value+' '+$('diary-place').value+$('diary-verb').value;
