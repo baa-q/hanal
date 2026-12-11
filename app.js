@@ -142,9 +142,21 @@ function renderDex(){
  $('dex-grid').replaceChildren(...els);
  for(const k of ['consonants','vowels'])$(k).setAttribute('aria-pressed',String(set===k));
 }
-const reactionLines={"feedback:found":"찾았다! 잘했어!","feedback:heard":"맞았어! 내 소리를 잘 들었네!","feedback:joined":"우와, 네가 글자를 만들어 줬어!","feedback:hatch":"짜잔! 나 태어났어. 만나서 반가워!","feedback:gift":"우와! 나한테 선물 준 거야? 고마워!","feedback:retry":"괜찮아. 나랑 한 번 더 해 볼까?"};
-let dexWins=0;
+const reactionLines={"feedback:found":"찾았다! 잘했어!","feedback:heard":"맞았어! 내 소리를 잘 들었네!","feedback:joined":"우와, 네가 글자를 만들어 줬어!","feedback:hatch":"짜잔! 나 태어났어. 만나서 반가워!","feedback:gift":"우와! 나한테 선물 준 거야? 고마워!","feedback:retry":"괜찮아. 나랑 한 번 더 해 볼까?","feedback:found2":"오, 바로 그거야! 잘 골랐어.","feedback:found3":"맞아! 내가 찾던 카드야. 찾아 줘서 고마워!","feedback:found4":"우와, 찾았네! 너랑 하니까 재밌어.","feedback:heard2":"그래, 그만큼 들렸어! 귀 기울여 줘서 고마워.","feedback:heard3":"맞아! 내 소리를 놓치지 않았네.","feedback:joined2":"짜잔! 조각들이 만나서 한 글자가 됐어.","feedback:joined3":"우와, 두 조각이 딱 맞았네! 같이 만들었어.","feedback:gift2":"이거 내 선물이야? 마음에 쏙 들어!","feedback:gift3":"네가 만들어 준 거라서 더 좋아. 고마워!"};
+const reactionGroups={
+ found:['found','found2','found3','found4'],
+ heard:['heard','heard2','heard3'],
+ joined:['joined','joined2','joined3'],
+ gift:['gift','gift2','gift3']
+};
+const reactionTurns=Object.create(null);
 function react(key,prefix='',read=true){
+ const group=reactionGroups[key];
+ if(group){
+  const count=reactionTurns[key]||0;
+  reactionTurns[key]=count+1;
+  key=group[count%group.length];
+ }
  const id='feedback:'+key,line=reactionLines[id];
  $('feedback').textContent=prefix+line;
  if(read)speak(globalThis.HangulClips?.[id]?id:line);
@@ -243,11 +255,11 @@ function choose(btn,value){
  const hatch=quiz.word==='모'&&(mode==='story'&&stamp.at===7||mode==='chapter'&&chapter.kind==='combine'&&chapter.index===7);
  if(hatch&&mode==='chapter')chapter.hatched=true;
  garden();showPetWork(value,{complete:true});
- if(mode==='practice')react(++dexWins%2?'found':'heard');
+ if(mode==='practice')react('found');
  else if(hatch)react('hatch');
  else if(quiz.gift)react('gift',quiz.word+' 완성! ');
  else if(quiz.word)react('joined',quiz.word+' 완성! ');
- else react(quiz.narration==='question:count2'?'heard':'found');
+ else react(quiz.dots?'heard':'found');
  if(mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent='연습 끝 · 단계 고르기 →';
  $('continue').hidden=false;$('continue').focus();
 }
