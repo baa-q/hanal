@@ -7,37 +7,62 @@ const vowels=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟ�
 const voices='아 야 어 여 오 요 우 유 으 이 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
 const sounds=[...names,...voices], all=[...cons,...vowels], label=c=>sounds[all.indexOf(c)];
 const words=[['바나나','🍌'],['나비','🦋'],['나무','🌳'],['바다','🌊'],['고구마','🍠']];
-const fresh=()=>({at:0,word:0,fed:0,marks:{},muted:false});
+const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,marks:{},muted:false});
 let canSave=true;
 function load(){
  try{const raw=JSON.parse(localStorage.getItem(KEY)||'null');
   if(!raw||!Number.isInteger(raw.at)||raw.at<0||raw.at>8||!Number.isInteger(raw.word)||raw.word<0||
      !Number.isInteger(raw.fed)||raw.fed<0)return fresh();
-  return {at:raw.at,word:raw.word,fed:raw.fed,marks:raw.marks&&typeof raw.marks==='object'?raw.marks:{},muted:raw.muted===true};
+  return {epoch:typeof raw.epoch==='string'?raw.epoch:'',at:raw.at,word:raw.word,fed:raw.fed,marks:raw.marks&&typeof raw.marks==='object'?raw.marks:{},muted:raw.muted===true};
  }catch{canSave=false;return fresh();}
 }
 let state=load(), tab='play', set='consonants', mode='story', quiz=null, assembled=[];
-function save(){
- try{localStorage.setItem(KEY,JSON.stringify(state));canSave=true;}catch{canSave=false;}
+function storageNote(){
  $('storage-note').textContent=canSave?'이어하기는 이 브라우저에 저장돼요. 다른 기기와는 공유되지 않아요.':'브라우저가 저장을 막고 있어요. 이 창을 닫으면 진도가 사라질 수 있어요.';
 }
-function mark(c,m){if(!all.includes(c))return;state.marks[c]=Math.max(state.marks[c]||0,m);save();}
-let selectedVoice;
-function voice(){
- if(!('speechSynthesis' in window))return null;
- return selectedVoice=speechSynthesis.getVoices().find(v=>v.localService&&/^ko(?:-|_|$)/i.test(v.lang))||null;
+function write(){
+ try{localStorage.setItem(KEY,JSON.stringify(state));canSave=true;}catch{canSave=false;}
+ storageNote();
 }
-function speak(t){
- if(state.muted||!('SpeechSynthesisUtterance' in window))return false;
- const v=selectedVoice||voice();if(!v)return false;
- const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.voice=v;u.rate=.82;
- speechSynthesis.cancel();speechSynthesis.speak(u);return true;
+function current(){
+ if(!canSave)return state;
+ try{const raw=localStorage.getItem(KEY);return raw===null ? state : load();}catch{return state;}
+}
+function change(update){
+ // Update only what the action changed, on top of the latest shared state.
+ const latest=current();
+ if(latest.epoch!==state.epoch){adopt(latest);return false;}
+ state=latest;
+ update(state);
+ write();return true;
+}
+function mark(c,m){if(all.includes(c))change(s=>{s.marks[c]=Math.max(s.marks[c]||0,m);});}
+const player=new Audio();
+player.preload='auto';
+function stopSound(){
+ player.pause();
+ if('speechSynthesis' in window)speechSynthesis.cancel();
+}
+let audioRequest=0;
+function speak(t, announce=false){
+ if(state.muted)return false;
+ const request=++audioRequest;stopSound();
+ const clip=globalThis.HangulClips?.[t];
+ if(clip){
+  player.src='data:audio/mpeg;base64,'+clip;
+  player.play().catch(()=>{if(request===audioRequest&&announce&&!done)$('feedback').textContent='소리가 나지 않으면 다시 듣기를 눌러주세요.';});
+  return true;
+ }
+ const engine=window.speechSynthesis;
+ const voice=engine?.getVoices().find(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang));
+ if(!voice||!('SpeechSynthesisUtterance' in window))return false;
+ const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';u.voice=voice;u.rate=.82;engine.speak(u);return true;
 }
 function soundButton(){
  $('sound').setAttribute('aria-pressed',String(!state.muted));
  $('sound').textContent=state.muted?'소리 꺼짐':'소리 켜짐';
 }
-$('sound').onclick=()=>{state.muted=!state.muted;if(state.muted&&'speechSynthesis'in window)speechSynthesis.cancel();soundButton();save();};
+$('sound').onclick=()=>{change(s=>{s.muted=!s.muted;});if(state.muted){audioRequest++;stopSound();}soundButton();};
 const rect=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
 function garden(){
  const c=$('scene').getContext('2d'),r=(...a)=>rect(c,...a);
@@ -57,8 +82,8 @@ function garden(){
  $('pet-mood').textContent=state.at>=8?'먹이·선물 '+state.fed+'개 · 오늘도 반가워!':'알 돌보기 '+Math.min(state.at,8)+' / 8';
 }
 const missions=[
- {title:'몇 번 들릴까요?',prompt:'“나–비”를 말하면서 몇 번인지 세어봐요.',say:'나, 비',opts:['한 번','두 번','세 번'],answer:'두 번',step:'01 · 소리 놀이'},
- {title:'이번에는 몇 번?',prompt:'“바–나–나”를 톡톡 나눠봐요.',say:'바, 나, 나',opts:['두 번','세 번','네 번'],answer:'세 번',step:'01 · 소리 놀이'},
+ {title:'몇 번 들릴까요?',prompt:'“나–비”를 말하면서 몇 번인지 세어봐요.',say:'나, 비',intro:'소리를 듣고, 들린 수만큼 점이 있는 카드를 골라요. 나, 비.',dots:true,opts:['한 번','두 번','세 번'],answer:'두 번',step:'01 · 소리 놀이'},
+ {title:'이번에는 몇 번?',prompt:'“바–나–나”를 톡톡 나눠봐요.',say:'바, 나, 나',intro:'이번엔 몇 번 들릴까요? 바, 나, 나.',dots:true,opts:['두 번','세 번','네 번'],answer:'세 번',step:'01 · 소리 놀이'},
  {title:'니은을 찾아요',prompt:'알이 찾는 카드는 니은이에요.',say:'니은',opts:['ㄴ','ㅁ','ㄱ'],answer:'ㄴ',step:'02 · 글자 조각',mark:'ㄴ'},
  {title:'미음을 찾아요',prompt:'알이 찾는 카드는 미음이에요.',say:'미음',opts:['ㅂ','ㄴ','ㅁ'],answer:'ㅁ',step:'02 · 글자 조각',mark:'ㅁ'},
  {title:'아 소리를 찾아요',prompt:'“아” 소리가 나는 카드를 골라요.',say:'아',opts:['ㅏ','ㅗ','ㅣ'],answer:'ㅏ',step:'02 · 글자 조각',mark:'ㅏ'},
@@ -101,16 +126,50 @@ function renderDex(){
  $('dex-grid').replaceChildren(...els);
  for(const k of ['consonants','vowels'])$(k).setAttribute('aria-pressed',String(set===k));
 }
-let done=false;
-function showMission(q){quiz=q;done=false;assembled=[];
+let done=false, stamp=null, heard=false;
+function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word};done=false;heard=false;assembled=[];
  $('step').textContent=q.step;$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
  $('feedback').textContent='';$('continue').hidden=true;
- $('choices').replaceChildren(...q.opts.map(value=>{const b=document.createElement('button');b.type='button';b.textContent=value;b.onclick=()=>choose(b,value);return b;}));
+ $('choices').classList.toggle('dot-choices',Boolean(q.dots));
+ $('listen').textContent=q.dots?'🔊 소리 듣기':'♪ 다시 듣기';
+ $('choices').replaceChildren(...q.opts.map(value=>{const b=document.createElement('button');b.type='button';
+  if(q.dots){
+   const n=['한 번','두 번','세 번','네 번'].indexOf(value)+1;
+   b.setAttribute('aria-label',value);
+   const dots=document.createElement('span');dots.className='answer-dots';dots.setAttribute('aria-hidden','true');
+   for(let i=0;i<n;i++)dots.append(document.createElement('i'));
+   b.append(dots);
+  }else b.textContent=value;
+  b.onclick=()=>choose(b,value);return b;}));
  garden();
 }
 function nextStory(){showMission(missions[state.at]||wordMission());}
+function nextPractice(){
+ showMission(practiceMission());
+ // Entry and Next are user taps, so mobile autoplay restrictions are respected.
+ speak(quiz.say,true);
+}
+function adopt(latest){
+ const storyChanged=latest.epoch!==state.epoch||latest.at!==state.at||latest.word!==state.word;
+ state=latest;storageNote();soundButton();garden();
+ if(state.muted){audioRequest++;stopSound();}
+ if(storyChanged&&mode==='story')nextStory();
+ if(tab==='dex')renderDex();
+}
+window.addEventListener('storage',event=>{
+ if(event.key===KEY){
+  if(event.newValue===null){adopt(fresh());return;}
+  adopt(current());
+ }
+});
+
 function choose(btn,value){
- if(done)return;const right=quiz.seq?quiz.seq[assembled.length]:quiz.answer;
+ if(done)return;
+ const latest=current();
+ if(stamp.epoch!==latest.epoch || (mode==='story' && (stamp.at!==latest.at || stamp.word!==latest.word))){
+  adopt(latest);if(mode==='practice')nextPractice();else nextStory();return;
+ }
+ const right=quiz.seq?quiz.seq[assembled.length]:quiz.answer;
  if(value!==right){
   if(quiz.mark)mark(quiz.mark,1);
   btn.classList.add('try-again');$('feedback').textContent=(assembled.length?assembled.join(' · ')+' · …  ':'')+'한 번 더 해봐요. 천천히 해도 괜찮아요.';return;
@@ -119,22 +178,26 @@ function choose(btn,value){
   assembled.push(value);
   if(assembled.length<quiz.seq.length){$('feedback').textContent=assembled.join(' · ')+' · …';return;}
  }
- done=true;btn.classList.add('correct');
- if(quiz.mark)mark(quiz.mark,1);
- if(quiz.mark&&!$('choices').querySelector('.try-again'))mark(quiz.mark,2);
- if(mode==='story'){
-  if(state.at<8){state.at++;}else{state.word++;state.fed++;}
- }
- save();garden();
+ const score=$('choices').querySelector('.try-again')?1:2;
+ let advanced=false;
+ const ok=change(s=>{
+  if(mode==='story'&&(s.at!==stamp.at||s.word!==stamp.word))return;
+  if(quiz.mark)s.marks[quiz.mark]=Math.max(s.marks[quiz.mark]||0,score);
+  if(mode==='story'){if(s.at<8)s.at++;else{s.word++;s.fed++;}}
+  advanced=true;
+ });
+ if(!ok||!advanced){if(mode==='story')nextStory();return;}
+ done=true;btn.classList.add('correct');garden();
  $('feedback').textContent=quiz.word?(state.at===8&&quiz.word==='모'?'모! 알이 깨어났어요! 🐣':quiz.word+' 완성! 잘했어요.'):'찾았어요! 잘했어요.';
  speak(quiz.word||quiz.say);
  $('continue').hidden=false;$('continue').focus();
 }
-$('continue').onclick=()=>{if(mode==='practice'){showMission(practiceMission());}else{nextStory();}$('choices').querySelector('button')?.focus();};
-$('listen').onclick=()=>{if(!speak(quiz.say))$('feedback').textContent='눈으로 함께 읽어요: '+quiz.say;};
+$('continue').onclick=()=>{if(mode==='practice'){nextPractice();}else{nextStory();if(quiz.dots)playQuestion();}$('choices').querySelector('button')?.focus();};
+function playQuestion(){if(state.muted){$('feedback').textContent='소리가 꺼져 있어요. 위에서 소리를 켜주세요.';return;}if(!speak(!heard&&quiz.intro?quiz.intro:quiz.say,true))$('feedback').textContent='눈으로 함께 읽어요: '+quiz.say;else heard=true;}
+$('listen').onclick=playQuestion;
 $('play-tab').onclick=()=>{openTab('play');if(mode==='practice'){mode='story';nextStory();}};
 $('dex-tab').onclick=()=>openTab('dex');
 for(const k of ['consonants','vowels'])$(k).onclick=()=>{set=k;$('letter-info').textContent='';renderDex();};
-$('practice').onclick=()=>{mode='practice';openTab('play');showMission(practiceMission());$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
-$('reset').onclick=()=>{if(!confirm('알친구와 글자 도감의 진도를 모두 지우고 처음부터 할까요?'))return;state=fresh();mode='story';save();soundButton();openTab('play');nextStory();};
-soundButton();save();nextStory();
+$('practice').onclick=()=>{mode='practice';openTab('play');nextPractice();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
+$('reset').onclick=()=>{if(!confirm('알친구와 글자 도감의 진도를 모두 지우고 처음부터 할까요?'))return;state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));mode='story';audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
+soundButton();storageNote();nextStory();
