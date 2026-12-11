@@ -1,6 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const KEY='hangul-al-friend.v1';
+const bookData=globalThis.HanalStorybook;
 const pets={penguin:{name:'펭귄',icon:'🐧'},duck:{name:'오리',icon:'🦆'},turtle:{name:'거북이',icon:'🐢'}};
 const petKinds=Object.keys(pets),growthStages=['알','금이 간 알','갓 태어난 친구','작은 아기','스카프를 두른 어린 친구','첫 모험','장비를 얻은 탐험가','다 자란 친구','별 배지를 단 모험 대장'];
 const growthGoals=[3,7,12,18,25,35];
@@ -49,7 +50,7 @@ function stopSound(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
-const audioClip=k=>globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+const audioClip=k=>globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 function speak(t, announce=false, more=[]){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;
@@ -160,7 +161,8 @@ function garden(){
   bar.max=max;bar.value=Math.min(view.count,max);
   bar.setAttribute('aria-valuetext',goal?'처음 맞힌 문제 '+view.count+'개, 다음 단계까지 '+(goal-view.count)+'개':'모든 성장 단계 완료');
  }
- $('diary-speaker').textContent='10 · 모험 일기 · '+petSpeaker();
+ $('diary-speaker').textContent='10 · 그림책 · '+petSpeaker();
+ if(tab==='diary')paintBookPet();
 }
 function shuffleWith(options,rng){
  const out=[...options];
@@ -239,7 +241,7 @@ const giftIntros=["나한테 선물 줄래? 내가 말하는 글자 카드를 �
 function wordMission(w,turn){
  const icon=HangulCourse.symbol(w),cards=[...w],variant=turn%giftIntros.length;
  const distractors=shuffled(HangulCourse.open.flatMap(x=>[...x]).filter(x=>!cards.includes(x)));
- return {id:w,title:'펫에게 선물해요',prompt:icon+' '+giftIntros[variant]+' ('+cards.join(' · ')+')',
+ return {id:w,title:'펫에게 선물해요',prompt:giftIntros[variant],picture:icon,
   narration:'lesson:gift-extended:'+variant,tail:beats(w),
   opts:shuffled([...new Set(cards),...new Set(distractors.slice(0,1))]),seq:cards,word:w,gift:true,step:'04 · 단어 놀이'};
 }
@@ -305,6 +307,7 @@ function openTab(next){
   $(panel).hidden=next!==panel;$(button).setAttribute('aria-pressed',String(next===panel||(panel==='stages'&&next==='diary')||(panel==='word-book'&&next==='word-quiz')));
  }
  $('diary').hidden=next!=='diary';
+ $('habitat').hidden=next==='diary';
  $('word-quiz').hidden=next!=='word-quiz';
  if(next!=='play')clearPetWork();
  if(next==='dex')renderDex();
@@ -332,7 +335,7 @@ const reactionGroups={
  gift:['gift','gift2','gift3']
 };
 const reactionTurns=Object.create(null);
-function react(key,prefix='',read=true){
+function react(key,prefix='',read=true,more=[]){
  const group=reactionGroups[key];
  if(group){
   const count=reactionTurns[key]||0;
@@ -341,7 +344,7 @@ function react(key,prefix='',read=true){
  }
  const id='feedback:'+key,line=reactionLines[id];
  $('feedback').textContent=prefix+line;
- if(read)speak(globalThis.HangulClips?.[id]?id:line);
+ if(read)speak(globalThis.HangulClips?.[id]?id:line,false,more);
 }
 function clearPetWork(){
  const host=$('pet-work');host.replaceChildren();host.hidden=true;host.className='pet-work';
@@ -355,7 +358,8 @@ function showPetWork(value,{correct=true,complete=false}={}){
   const node=document.createElement('span');node.className='pet-tile'+(highlight?' newest':'');
   node.textContent=text;row.append(node);return node;
  };
- if(quiz.assembly){
+ if(complete&&quiz.narration==='listen-only:vowel'){row.classList.add('pet-complete');tile(quiz.word,0,true);}
+ else if(quiz.assembly){
    if(complete){row.classList.add('pet-complete');tile(quiz.word,0,true);}
    else{row.classList.add('pet-'+(quiz.assembly==='coda'?'down':'across'));tile(quiz.seed,0);tile(value,1,true);}
  }else if(quiz.combine&&complete){
@@ -374,22 +378,35 @@ function showPetWork(value,{correct=true,complete=false}={}){
 }
 function fillLessonCard(q){
  const card=$('lesson-card');
- card.classList.toggle('vowel-puzzle',Boolean(q.puzzle));
- card.hidden=!q.card;
- if(!q.puzzle){card.textContent=q.card||'';return;}
- const {word,icon,i,initial,coda}=q.puzzle;
- function part(text,style){const span=document.createElement('span');span.textContent=text;span.className=style;return span;}
- const model=part(icon+' '+word,'vowel-model');
- const row=part('','vowel-row');
- for(const [index,c] of [...word].entries()){
-  if(index!==i){row.append(part(c,'vowel-tile'));continue;}
-  const parts=part('','vowel-tile vowel-parts');
-  parts.append(part(initial,'vowel-initial'));
-  const gap=part('','vowel-gap');gap.setAttribute('role','img');gap.setAttribute('aria-label','모음 빈칸');parts.append(gap);
-  if(coda)parts.append(part(coda,'vowel-coda'));
-  row.append(parts);
+ card.replaceChildren();
+ card.hidden=!q.card&&!q.picture;
+ card.classList.toggle('picture-prompt',Boolean(q.picture));
+ if(q.picture){
+  const visual=document.createElement('span');visual.className='question-picture';
+  visual.setAttribute('role','img');visual.setAttribute('aria-label','낱말 그림');
+  visual.textContent=q.picture;card.append(visual);
  }
- card.replaceChildren(model,row);
+ const slot=(kind)=>{
+  const blank=document.createElement('span');
+  blank.className='answer-slot';blank.setAttribute('role','img');
+  blank.setAttribute('aria-label',kind+' 빈칸');
+  return blank;
+ };
+ if(q.codaSlot){
+  const row=document.createElement('span'),stem=document.createElement('span');
+  row.className='coda-row';stem.className='coda-stem';
+  stem.append(q.codaSlot.stem,slot('받침'));
+  row.append(q.codaSlot.before,stem,q.codaSlot.after);card.append(row);
+ }else if(q.answerSlot)card.append(slot(q.answerSlot));
+ if(q.card)card.append(q.card);
+}
+function fillAnswerSlot(value,right){
+ const slot=$('lesson-card').querySelector('.answer-slot');if(!slot)return false;
+ slot.textContent=value;
+ slot.classList.toggle('correct-slot',right);
+ slot.classList.toggle('wrong-slot',!right);
+ slot.setAttribute('aria-label',value+(right?', 맞았어요':', 다시 골라요'));
+ return true;
 }
 let done=false, stamp=null, startedAudio=false;
 function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course};done=false;assembled=[];clearPetWork();
@@ -455,7 +472,7 @@ function choose(btn,value){
   if(quiz.mark)mark(quiz.mark,1);
   const firstMiss=!$('choices').querySelector('.try-again');
   btn.classList.add('try-again');
-  showPetWork(value,{correct:false});
+  if(!fillAnswerSlot(value,false))showPetWork(value,{correct:false});
   react('retry',assembled.length?assembled.join(' · ')+' · …  ':'',firstMiss&&player.paused);
   return;
  }
@@ -482,11 +499,7 @@ function choose(btn,value){
   advanced=true;
  });
  if(!ok||!advanced){if(mode==='story')nextStory();return;}
- done=true;btn.classList.add('correct');
- if(quiz.puzzle){
-  const gap=$('lesson-card').querySelector('.vowel-gap');
-  gap.textContent=value;gap.classList.add('filled');gap.removeAttribute('role');gap.removeAttribute('aria-label');
- }
+ done=true;btn.classList.add('correct');fillAnswerSlot(value,true);
  const hatch=mode==='story'&&stamp.at===7||mode==='chapter'&&chapter.kind==='combine'&&chapter.index===chapter.end-1;
  if(hatch&&mode==='chapter')chapter.hatched=true;
  garden();showPetWork(value,{complete:true});
@@ -498,6 +511,7 @@ function choose(btn,value){
   react('joined');
  }else if(mode==='practice')react('found');
  else if(quiz.gift)react('gift',quiz.word+' 완성! ');
+ else if(quiz.narration==='listen-only:vowel')react('found','',true,['library:'+quiz.word]);
  else if(quiz.word&&!quiz.word.includes(' '))react('joined',quiz.word+' 완성! ');
  else react(quiz.dots?'heard':'found');
  if(mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent='연습 끝 · 단계 고르기 →';
@@ -511,7 +525,7 @@ $('continue').onclick=()=>{
  else if(mode==='chapter'){
   if(++chapter.index>=chapter.end){stageMenu();return;}
   showChapter();playQuestion();
- }else{nextStory();if(tab==='diary'){speak('lesson:diary');$('diary-title').focus();}else playQuestion();}
+ }else{nextStory();if(tab==='diary'){narrateBook();$('diary-title').focus();}else playQuestion();}
  $('choices').querySelector('button')?.focus();
 };
 function playQuestion(showMuted=false){
@@ -526,7 +540,7 @@ $('hint-audio').onclick=()=>{if(quiz.hint)speak(quiz.hint);};
 function resumeStory(){
  const refresh=mode!=='story'||tab!=='play';
  mode='story';chapter=null;openTab('play');if(refresh)nextStory();
- if(tab==='diary')speak('lesson:diary');else playQuestion();
+ if(tab==='diary')narrateBook();else playQuestion();
 }
 $('play-tab').onclick=resumeStory;
 $('resume-story').onclick=resumeStory;
@@ -657,36 +671,99 @@ $('diary-word-quiz').onclick=openWordQuiz;
 $('word-quiz-next').onclick=()=>{nextWordQuiz();$('word-quiz-title').focus();playWordQuiz();};
 $('word-quiz-back').onclick=()=>$('words-tab').click();
 $('word-quiz-listen').onclick=playWordQuiz;
-const places={바다:'🌊',마을:'🏘️',공원:'🌳','우리 집':'🏠'};
-function buildDiary(){
- $('diary-text').value=$('diary-who').value+' '+$('diary-place').value+$('diary-verb').value;
+let bookPage={place:null,action:null,saved:false};
+function getPlace(id){return Object.hasOwn(bookData,id)?bookData[id]:null;}
+function currentBookAction(place,index){
+ return place&&Number.isInteger(index)?place.actions[index]||null:null;
+}
+function storyText(place,action){return '한알이 '+place.label+'에서 '+action[2];}
+function paintBookPet(){
+ const canvas=$('book-pet'),c=canvas.getContext('2d');
+ c.clearRect(0,0,canvas.width,canvas.height);
+ const view=petView(),stage=view.species?view.stage:state.at>=5?1:0;
+ if(!globalThis.HanalPetArt?.paintBookPet(c,view.species,stage)){
+  c.font='126px system-ui,sans-serif';c.textAlign='center';c.fillText(pets[view.species]?.icon||'🥚',144,164);
+ }
+}
+function narrateBook(){
+ const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
+ if(action)speak('book:read:'+bookPage.place+':'+bookPage.action);
+ else if(place)speak('book:action:'+bookPage.place);
+ else speak('book:where');
+}
+function bookChoice(icon,label,click){
+ const button=document.createElement('button'),img=document.createElement('span'),text=document.createElement('strong');
+ button.type='button';button.className='book-choice';img.textContent=icon;img.setAttribute('aria-hidden','true');
+ text.textContent=label;button.append(img,text);button.onclick=click;return button;
+}
+function renderBook(animate=false){
+ const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
+ $('book-scene').dataset.place=bookPage.place||'home';
+ $('book-scene').dataset.move=action?.[3]||'';
+ $('book-scene').classList.remove('acting');
+ if(animate&&action){void $('book-scene').offsetWidth;$('book-scene').classList.add('acting');}
+ $('book-deco').textContent=place?.deco||'☁️ 🌼';
+ $('book-prop').textContent=action?.[1]||'';
+ $('book-prop').hidden=!action;
+ $('book-caption').textContent=action?storyText(place,action):'';
+ $('book-caption').hidden=!action;
+ $('book-prompt').textContent=bookPage.saved?'우리 이야기를 또 만들어 볼까?':action?'우리 이야기가 만들어졌어!':place?place.question:'우리 어디로 갈까?';
+ const cards=action?[]:place?
+  place.actions.map(([label,icon],index)=>bookChoice(icon,label,()=>{
+   bookPage.action=index;renderBook(true);narrateBook();$('book-prompt').focus();
+  })):Object.entries(bookData).map(([id,opt])=>bookChoice(opt.icon,opt.label,()=>{
+   bookPage={place:id,action:null,saved:false};renderBook();narrateBook();$('book-prompt').focus();
+  }));
+ $('book-options').replaceChildren(...cards);
+ $('book-options').hidden=!!action;
+ $('book-back').hidden=!place||bookPage.saved;
+ $('diary-save').hidden=!action||bookPage.saved;
+ $('book-new').hidden=!bookPage.saved;
+ paintBookPet();
 }
 function renderDiary(){
  const rows=state.diary.map(entry=>{
   const li=document.createElement('li'),date=document.createElement('time');
   date.dateTime=new Date(entry.date).toISOString();date.textContent=new Date(entry.date).toLocaleDateString('ko-KR');
-  const sentence=document.createElement('span');sentence.textContent=entry.text;li.append(date,sentence);return li;
+  const place=getPlace(entry.place),action=currentBookAction(place,entry.action);
+  if(action){
+   const button=bookChoice(place.icon+' '+action[1],entry.text,()=>{
+    bookPage={place:entry.place,action:entry.action,saved:true};$('diary-status').textContent='';
+    renderBook(true);narrateBook();$('book-prompt').focus();
+   });
+   li.append(button,date);
+  }else{
+   li.className='book-legacy';
+   const sentence=document.createElement('span');sentence.textContent=entry.text;li.append(sentence,date);
+  }
+  return li;
  });
- if(!rows.length){const li=document.createElement('li');li.textContent='아직 일기가 없어요.';rows.push(li);}
+ if(!rows.length){const li=document.createElement('li');li.className='book-empty';li.textContent='아직 이야기가 없어요.';rows.push(li);}
  $('diary-entries').replaceChildren(...rows);
 }
 function openDiary(narrate){
- audioRequest++;stopSound();mode='story';chapter=null;openTab('diary');garden();
- $('diary-status').textContent='';buildDiary();renderDiary();
- if(narrate){$('diary-title').focus();speak('lesson:diary');}
+ audioRequest++;stopSound();mode='story';chapter=null;bookPage={place:null,action:null,saved:false};
+ openTab('diary');$('diary-status').textContent='';renderBook();renderDiary();
+ if(narrate){$('diary-title').focus();narrateBook();}
 }
-for(const id of ['diary-who','diary-place','diary-verb'])$(id).onchange=buildDiary;
-$('diary-audio').onclick=()=>speak('lesson:diary');
+$('diary-audio').onclick=narrateBook;
+$('book-back').onclick=()=>{
+ $('diary-status').textContent='';
+ if(bookPage.action!==null)bookPage.action=null;else bookPage.place=null;
+ renderBook();narrateBook();$('book-prompt').focus();
+};
+$('book-new').onclick=()=>openDiary(true);
 $('diary-save').onclick=()=>{
- const text=$('diary-text').value.trim().slice(0,120);
- if(!text){$('diary-status').textContent='먼저 한 문장을 만들어 줄래?';return;}
- const saved=change(s=>{s.diary=[{date:Date.now(),text},...s.diary].slice(0,30);earnGrowth(s,'diary:first');});
- if(!saved)return;
- garden();
- const icon=places[$('diary-place').value];
- const host=$('pet-work'),tile=document.createElement('span');tile.className='pet-tile pet-phrase newest';tile.textContent=icon+' 📔';host.className='pet-work pet-work-done';host.replaceChildren(tile);host.hidden=false;
- $('diary-status').textContent=canSave?'모험 일기에 남겼어! '+text:'지금은 이 화면에만 남아 있어요. '+text;
- renderDiary();speak('feedback:found4');
+ const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
+ if(!action||bookPage.saved)return;
+ const text=storyText(place,action);
+ if(!change(s=>{
+  s.diary=[{date:Date.now(),text,place:bookPage.place,action:bookPage.action},...s.diary].slice(0,30);
+  earnGrowth(s,'diary:first');
+ }))return;
+ bookPage.saved=true;garden();renderBook();renderDiary();
+ $('diary-status').textContent=canSave?'우리 이야기를 그림책에 붙였어!':'이 브라우저에서는 지금 창에서만 볼 수 있어요.';
+ speak('book:saved');$('book-new').focus();
 };
 if(state.at>=8&&(!state.species||!state.growth))change(ensureHatched);
 window.addEventListener('hanal-pet-art-ready',garden);

@@ -43,20 +43,32 @@
   }
   blob(c,158,113,34+Math.max(0,stage-2)*4,4,'#8a79522b');
  }
- function paint(ctx,species,stage){
-  if(!ctx)return false;
-  const n=Math.max(0,Math.min(8,Math.floor(Number(stage)||0)));
+ function sticker(species,n){
   const withGear=n>=4&&(n!==5||species==='duck');
   const source=withGear?dressed:base;
-  if(!ready(source))return false;
+  if(!ready(source))return null;
   const frame=n<2?egg[n]:withGear?gear[species]?.[n<=5?0:n<8?1:2]:animals[species]?.[n===5?2:n-2];
-  if(!frame)return false;
-  const [sx,sy,sw,sh]=frame,h=[58,63,65,72,77,83,90,97,104][n],w=h*sw/sh;
-  ctx.save();ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';
-  terrain(ctx,n<2?null:species,n);
-  ctx.drawImage(source,sx,sy,sw,sh,159-w/2,111-h,w,h);
+  return frame?{source,frame}:null;
+ }
+ function drawSticker(ctx,asset,cx,bottom,h){
+  const [sx,sy,sw,sh]=asset.frame,w=h*sw/sh;
+  ctx.imageSmoothingEnabled=true;
+  ctx.drawImage(asset.source,sx,sy,sw,sh,cx-w/2,bottom-h,w,h);
+ }
+ function paint(ctx,species,stage){
+  if(!ctx)return false;
+  const n=Math.max(0,Math.min(8,Math.floor(Number(stage)||0))),asset=sticker(species,n);
+  if(!asset)return false;
+  ctx.save();terrain(ctx,n<2?null:species,n);
+  drawSticker(ctx,asset,159,111,[58,63,65,72,77,83,90,97,104][n]);
   ctx.restore();return true;
  }
- root.HanalPetArt=Object.freeze({paint});
+ function paintBookPet(ctx,species,stage){
+  const n=Math.max(0,Math.min(8,Math.floor(Number(stage)||0))),asset=sticker(species,n);
+  if(!ctx||!asset)return false;
+  drawSticker(ctx,asset,144,194,[135,142,145,151,155,165,172,180,185][n]);
+  return true;
+ }
+ root.HanalPetArt=Object.freeze({paint,paintBookPet});
 })(globalThis);
 

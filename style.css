@@ -27,12 +27,51 @@
 .pet-talk .pet-work,.pet-talk .pet-work.pet-long{position:static;width:max-content;max-width:100%;margin-top:7px;padding:3px;box-shadow:none;border-width:1px}
 .pet-talk .pet-work::after{display:none}
 .habitat+.card{margin-top:13px}
-.pet-talk .vowel-puzzle{text-align:center}
-.vowel-model{display:block;font-size:1em;margin-bottom:3px}
-.vowel-row{display:flex;align-items:center;justify-content:center;gap:3px;flex-wrap:wrap}
-.vowel-tile{background:#fffdf4;border:1px solid #c6b98f;border-radius:6px;padding:3px 5px;min-width:1.3em}
-.vowel-parts{display:inline-grid;grid-template-columns:auto auto;place-items:center;gap:2px;line-height:1}
-.vowel-gap{width:.82em;height:.82em;border:2px dashed #6a8a6a;border-radius:3px;background:#e8efde}
-.vowel-coda{grid-column:1/-1;font-size:.82em}
 @media(max-width:420px){.pet-scene.speaking{grid-template-columns:minmax(0,1fr) minmax(0,1.75fr);gap:8px;padding:8px}.pet-scene.speaking .scene-art{aspect-ratio:1.02}.dot-choices button{min-width:46px}}
-.vowel-gap.filled{width:auto;height:auto;min-width:.82em;border:0;background:transparent;color:#306244;line-height:1}
+.pet-talk #lesson-card.picture-prompt{display:flex;align-items:center;justify-content:center;gap:8px;padding-block:4px}
+.question-picture{font-size:clamp(2rem,9vw,3.15rem);line-height:1.25}
+.coda-row{display:inline-flex;align-items:center;gap:1px}
+.coda-stem{display:grid;justify-items:center;min-width:1.4em;text-align:center;border:1px solid #bbc9a7;border-radius:7px;background:#fffdf4;padding:2px;gap:1px;line-height:1.05}
+.answer-slot{display:grid;place-content:center;flex:0 0 auto;width:1.55em;height:1.55em;line-height:1;border:2px dashed #638369;border-radius:7px;background:#eef3df;color:#295137;font-weight:800;font-size:clamp(1rem,4.9vw,1.62rem)}
+.coda-stem .answer-slot{font-size:.78em;width:1.45em;height:1.24em}
+.answer-slot.correct-slot{border-style:solid;background:#dbedbd}
+.answer-slot.wrong-slot{border-color:#ad6334;background:#fae9cd;color:#825325}
+
+
+/* Storybook: choose a place, act in it, and keep the illustrated sentence. */
+.storybook-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 0 9px}
+.storybook-scene{position:relative;min-height:clamp(170px,48vw,267px);overflow:hidden;isolation:isolate;border:2px solid #769576;border-radius:16px;background:linear-gradient(#d1eff4 0 57%,#e1efbf 57%);box-shadow:0 3px 0 #bacda1}
+.storybook-scene[data-place=sea]{border-color:#73a9ba;background:linear-gradient(#d1f3fa 0 44%,#8bd7e1 44% 70%,#f4deb0 70%);box-shadow:0 3px 0 #aad4da}
+.storybook-scene[data-place=forest]{background:linear-gradient(#e5f4ca 0 45%,#9ec589 45% 67%,#cae2a6 67%)}
+.storybook-scene[data-place=playground]{border-color:#b8918a;background:linear-gradient(#fff1d3 0 60%,#edccb5 60%);box-shadow:0 3px 0 #dbc0a8}
+.storybook-scene[data-place=garden]{background:linear-gradient(#daf6f2 0 49%,#cfecb3 49% 70%,#eddfb0 70%)}
+.book-deco{position:absolute;top:4%;left:9%;right:8%;font-size:clamp(1.7rem,8vw,3rem);letter-spacing:.15em;opacity:.84}
+.storybook-pet{position:absolute;width:clamp(126px,40vw,224px);height:auto;left:50%;bottom:24%;transform:translateX(-50%);filter:drop-shadow(0 4px 1px #66472633)}
+.book-prop{position:absolute;font-size:clamp(1.8rem,9vw,3.4rem);right:16%;bottom:25%;filter:drop-shadow(0 2px 1px #895e4333)}
+.book-caption{position:absolute;inset:auto 8px 6px;text-align:center;background:#fffaf0;border:1px solid #b5c195;border-radius:8px;padding:5px 7px;font-weight:800;font-size:clamp(.93rem,4.2vw,1.3rem);word-break:keep-all;line-height:1.4}
+.book-prompt{font-size:clamp(1.08rem,4.6vw,1.25rem);font-weight:800;margin:14px 0 6px;word-break:keep-all}
+.book-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(75px,1fr));gap:7px;margin-bottom:9px}
+.book-choice{display:grid;justify-items:center;align-content:center;min-width:0;min-height:72px;background:#f2f7de;gap:2px;padding:5px 3px;word-break:keep-all;overflow-wrap:anywhere}
+.book-choice span{font-size:clamp(1.5rem,7vw,2.2rem);line-height:1.15}
+.book-choice strong{font-size:clamp(.77rem,3.6vw,.98rem);line-height:1.25}
+.book-controls{display:flex;align-items:center;gap:7px}.book-controls .primary{margin:0}
+.book-shelf{background:#f4f2df;border:1px solid #dddcbf;border-radius:12px;padding:8px;margin-top:10px}
+.book-shelf h3{margin:0 0 5px;font-size:.99rem}
+#diary-entries.book-pages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#diary-entries.book-pages li{min-width:0;padding:4px;background:#fffdf4;border:1px solid #dedec2;border-radius:8px}
+.book-pages .book-choice{width:100%;background:#f9f5e2}
+#diary-entries .book-legacy,#diary-entries .book-empty{grid-column:1/-1;padding:6px 8px;font-size:.88rem}
+.book-pages time{padding:2px 4px}
+@media(prefers-reduced-motion:no-preference){
+ .storybook-scene.acting .storybook-pet{animation:book-hop .7s ease-in-out 2}
+ .storybook-scene.acting[data-move=bend] .storybook-pet{animation:book-bend .8s ease-in-out 2}
+ .storybook-scene.acting[data-move=slide] .storybook-pet{animation:book-slide .9s ease-in-out 2}
+ .storybook-scene.acting .book-prop{animation:book-prop .8s ease-out 2}
+ .storybook-scene.acting[data-move=kick] .book-prop{animation:book-kick .8s ease-out 2}
+ @keyframes book-hop{50%{transform:translate(-50%,-13%) rotate(4deg)}}
+ @keyframes book-bend{50%{transform:translate(-50%,7%) rotate(16deg)}}
+ @keyframes book-slide{0%{transform:translate(-78%,-22%) rotate(-9deg)}50%{transform:translate(-34%,6%) rotate(8deg)}}
+ @keyframes book-prop{50%{transform:translateY(-20%) scale(1.1)}}
+ @keyframes book-kick{50%{transform:translate(39%,-40%) rotate(25deg)}}
+}
+@media(max-width:420px){.book-controls button{font-size:.9rem;padding-inline:7px;word-break:keep-all}.book-options{grid-template-columns:repeat(2,minmax(0,1fr))}}

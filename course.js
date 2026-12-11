@@ -8,7 +8,7 @@
   hard:{n:7,title:'한알의 마당',sub:'다른 받침과 겹받침을 만나요',icon:'🏡'},
   vowel:{n:7,title:'모음 마을',sub:'복잡한 모음으로 글자를 만들어요',icon:'🏘️'},
   sentence:{n:4,title:'쪽지함',sub:'문장을 읽고 행동하거나 만들어요',icon:'💌'},
-  diary:{n:0,title:'모험 일기',sub:'내가 만든 문장을 남겨요',icon:'📔'}
+  diary:{n:0,title:'한알의 그림책',sub:'그림으로 내 이야기를 만들어요',icon:'📔'}
  };
  const order=['read','simple','hard','vowel','sentence'];
  const starts=[...'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ'];
@@ -16,6 +16,7 @@
  const ends=['',...'ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ'];
  const basicCoda=[...'ㄱㄴㄹㅁㅂㅇ'];
  const basicVowel=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣ'];
+ const similarVowels=['ㅐㅔ','ㅒㅖ','ㅙㅚㅞ','ㅢㅣㅡ'];
  const doubleCoda=[...'ㄳㄵㄶㄺㄻㄼㄽㄾㄿㅀㅄ'];
  const hangul=(a,b,c='')=>String.fromCodePoint(44032+(starts.indexOf(a)*21+vowels.indexOf(b))*28+ends.indexOf(c));
  function split(char){const n=char.codePointAt(0)-44032;return [starts[Math.floor(n/588)],vowels[Math.floor(n%588/28)],ends[n%28]];}
@@ -26,7 +27,7 @@
  const open=library().filter(x=>x.level==='open').map(x=>x.word);
  const basic=library().filter(x=>x.level==='simple').flatMap(({word})=>[...word].flatMap((c,i)=>basicCoda.includes(split(c)[2])?[advanced(word,i)]:[]));
  const hard=library().filter(x=>x.level==='hard').flatMap(({word})=>[...word].flatMap((c,i)=>{const end=split(c)[2];return end&&!basicCoda.includes(end)?[{...advanced(word,i),double:doubleCoda.includes(end)}]:[];}));
- const complex=library().filter(x=>x.level==='vowel').flatMap(({word})=>[...word].flatMap((c,i)=>!basicVowel.includes(split(c)[1])?[advanced(word,i)]:[]));
+ const complex=library().filter(x=>x.level==='vowel'&&x.word!=='왜').flatMap(({word})=>[...word].flatMap((c,i)=>!basicVowel.includes(split(c)[1])?[advanced(word,i)]:[]));
  const links=[
   ['꽃','이','꼬치'],['옷','을','오슬'],['잎','이','이피'],['닭','이','달기'],['밭','에','바테'],
   ['책','을','채글'],['밥','을','바블'],['컵','에','커페'],['빗','이','비시'],['국','이','구기']
@@ -61,7 +62,7 @@
   simple:'받침 하나를 붙여서, 내가 찾는 낱말을 만들어 줄래?',
   hard1:'글자 맨 아래를 잘 봐. 내가 말한 낱말은 어느 카드일까?',
   hard2:'받침 두 개가 나란히 들어 있어. 내가 말한 낱말을 찾아 줄래?',
-  vowel:'모음 조각을 눌러서 내가 찾는 낱말을 만들어 줄래?',
+  vowel:'내가 부르는 낱말을 잘 들어 봐. 어떤 모음이 들어 있을까?',
   sentenceRead:'쪽지를 읽어 봐. 무슨 뜻인지 맞는 그림을 골라 줄래?',
   sentenceBuild:'단어 카드를 순서대로 눌러서 내 쪽지를 만들어 줄래?',
   story:'두 문장을 잘 읽고, 먼저 일어난 장면부터 골라 줄래?'
@@ -76,17 +77,21 @@
    const opts=shuffle([word,...others]);
    return {...base,title:'어떤 그림일까?',prompt:prompts.read,card:word,opts,answer:word,visual:Object.fromEntries(opts.map(w=>[w,symbol(w)])),hint:'library:'+word,narration:'lesson:read',learn:word};
   }
-  if(id==='simple'||id==='vowel'){
-   const {word,i}=row,[a,b,c]=split(word[i]),isCoda=id==='simple';
-   const answer=isCoda?c:b;
-   const seed=isCoda?swap(word,i,hangul(a,b)):a;
-   const masked=swap(word,i,a+' □'+(c?' '+c:''));
-   const choices=isCoda?basicCoda:vowels;
-   return {...base,title:isCoda?'받침을 붙여요':'모음 조각을 찾아요',prompt:prompts[id],
-    card:isCoda?symbol(word)+' '+word+' · '+seed+' → '+word:masked,seed,
-    puzzle:isCoda?null:{word,icon:symbol(word),i,initial:a,coda:c},
-    opts:shuffle([answer,...shuffle(choices.filter(x=>x!==answer)).slice(0,2)]),answer,word,
-    assembly:isCoda?'coda':'vowel',narration:'lesson:'+id,tail:['library:'+word],learn:word};
+  if(id==='simple'){
+   const {word,i}=row,[a,b,answer]=split(word[i]),stem=hangul(a,b),seed=swap(word,i,stem);
+   return {...base,title:'받침을 붙여요',prompt:prompts.simple,picture:symbol(word),
+    codaSlot:{before:word.slice(0,i),stem,after:word.slice(i+1)},seed,
+    opts:shuffle([answer,...shuffle(basicCoda.filter(x=>x!==answer)).slice(0,2)]),
+    answer,word,assembly:'coda',narration:'lesson:simple',tail:['library:'+word],learn:word};
+  }
+  if(id==='vowel'){
+   const {word,i}=row,[,answer]=split(word[i]);
+   const avoid=similarVowels.find(group=>group.includes(answer))||answer;
+   const present=new Set([...word].map(c=>split(c)[1]));
+   const options=shuffle(vowels.filter(x=>!present.has(x)&&!avoid.includes(x))).slice(0,2);
+   return {...base,title:'어떤 모음이 들릴까?',prompt:prompts.vowel,picture:symbol(word),answerSlot:'모음',
+    opts:shuffle([answer,...options]),answer,word,
+    narration:'listen-only:vowel',tail:['library:'+word],learn:word};
   }
   if(id==='hard'){
    if(group===2){
