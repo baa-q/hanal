@@ -126,6 +126,13 @@ function renderDex(){
  $('dex-grid').replaceChildren(...els);
  for(const k of ['consonants','vowels'])$(k).setAttribute('aria-pressed',String(set===k));
 }
+const reactionLines={"feedback:found":"찾았다! 잘했어!","feedback:heard":"맞았어! 내 소리를 잘 들었네!","feedback:joined":"우와, 네가 글자를 만들어 줬어!","feedback:hatch":"짜잔! 나 태어났어. 만나서 반가워!","feedback:gift":"우와! 나한테 선물 준 거야? 고마워!","feedback:retry":"괜찮아. 나랑 한 번 더 해 볼까?"};
+let dexWins=0;
+function react(key,prefix='',read=true){
+ const id='feedback:'+key,line=reactionLines[id];
+ $('feedback').textContent=prefix+line;
+ if(read)speak(globalThis.HangulClips?.[id]?id:line);
+}
 let done=false, stamp=null, startedAudio=false;
 function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word};done=false;assembled=[];
  $('step').textContent=q.step+' · '+(state.at>=8?'🐰 토끼가 말해요':'🥚 알이 말해요');$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
@@ -172,7 +179,10 @@ function choose(btn,value){
  const right=quiz.seq?quiz.seq[assembled.length]:quiz.answer;
  if(value!==right){
   if(quiz.mark)mark(quiz.mark,1);
-  btn.classList.add('try-again');$('feedback').textContent=(assembled.length?assembled.join(' · ')+' · …  ':'')+'한 번 더 해봐요. 천천히 해도 괜찮아요.';return;
+  const firstMiss=!$('choices').querySelector('.try-again');
+  btn.classList.add('try-again');
+  react('retry',assembled.length?assembled.join(' · ')+' · …  ':'',firstMiss&&player.paused);
+  return;
  }
  if(quiz.seq){
   assembled.push(value);
@@ -188,8 +198,11 @@ function choose(btn,value){
  });
  if(!ok||!advanced){if(mode==='story')nextStory();return;}
  done=true;btn.classList.add('correct');garden();
- $('feedback').textContent=quiz.word?(state.at===8&&quiz.word==='모'?'모! 알이 깨어났어요! 🐣':quiz.word+' 완성! 잘했어요.'):'찾았어요! 잘했어요.';
- speak(quiz.word||quiz.say);
+ if(mode==='practice')react(++dexWins%2?'found':'heard');
+ else if(stamp.at===7&&quiz.word==='모')react('hatch');
+ else if(stamp.at>=8)react('gift',quiz.word+' 완성! ');
+ else if(quiz.word)react('joined',quiz.word+' 완성! ');
+ else react(stamp.at===1?'heard':'found');
  $('continue').hidden=false;$('continue').focus();
 }
 $('continue').onclick=()=>{if(mode==='practice'){nextPractice();}else{nextStory();playQuestion();}$('choices').querySelector('button')?.focus();};
