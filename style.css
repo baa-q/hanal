@@ -86,3 +86,23 @@
 .book-talk::before{content:'';position:absolute;left:-6px;top:50%;width:8px;height:8px;background:inherit;border:solid #47664c;border-width:0 0 2px 2px;transform:rotate(45deg)}
 .book-talk .book-prompt{margin:0;font-size:clamp(.88rem,4vw,1.22rem);line-height:1.4;overflow-wrap:anywhere}
 .book-talk .book-caption{position:static;margin:6px 0 0;font-size:clamp(.88rem,4vw,1.15rem);padding:5px;border-color:#d5ddb9;background:#f1f4dd;overflow-wrap:anywhere}
+
+/* Habitat picker and browser-local companion names */
+.habitat[data-habitat="sea"]{border-color:#2c6875;box-shadow:0 4px 0 #2c6875}
+.habitat[data-habitat="sea"] .pet-caption,.habitat[data-habitat="sea"] #pet-growth{background:#d9f3ef}
+.habitat[data-habitat="sea"] .pet-caption span,.habitat[data-habitat="sea"] #pet-growth{color:#285762}
+.pet-controls,.pet-name-form{display:flex;flex-wrap:wrap;align-items:center;gap:6px 9px;padding:7px 13px;background:#f8faed;border-top:1px solid #d7e4cd}
+.habitat[data-habitat="sea"] :is(.pet-controls,.pet-name-form){background:#f1fbfb;border-color:#d1eeeb}
+.pet-habitats{display:flex;gap:5px}
+.pet-habitats button,.pet-controls button,.pet-name-form button{min-height:40px;font-size:.85rem;padding:5px 9px}
+.pet-controls label{display:flex;flex-wrap:wrap;align-items:center;gap:5px;font-size:.8rem;font-weight:720}
+.pet-controls select,.pet-name-form input{width:auto;max-width:100%;min-height:40px;color:var(--ink);background:var(--cream);border:1px solid #a7b59f;border-radius:8px;padding:4px 7px;font:inherit}
+.pet-name-form label{font-size:.9rem;font-weight:760;flex-basis:100%}
+.pet-name-form input{flex:1 1 132px;min-width:95px}
+.pet-name-form small{flex-basis:100%;color:#456154}
+.pet-name-actions{display:flex;gap:5px}
+.pet-caption strong{overflow-wrap:anywhere}
+.pet-name-status,.book-audio-note{font-size:.81rem;color:#3e6570;padding:3px 13px;background:#f1fbfb}
+.pet-name-status:empty,.book-audio-note:empty{display:none}
+.book-audio-note{padding:4px 7px;border-radius:7px}
+@media(max-width:390px){.pet-controls{padding-inline:9px}.pet-controls label{gap:2px}.pet-controls select{max-width:162px}}

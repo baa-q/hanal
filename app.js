@@ -2,7 +2,20 @@
 const $=id=>document.getElementById(id);
 const KEY='hangul-al-friend.v1';
 const bookData=globalThis.HanalStorybook, routes=globalThis.HanalTrail;
-const pets={penguin:{name:'펭귄',icon:'🐧'},duck:{name:'오리',icon:'🦆'},turtle:{name:'거북이',icon:'🐢'}};
+const pets={penguin:{name:'펭귄',icon:'🐧'},duck:{name:'오리',icon:'🦆'},turtle:{name:'거북이',icon:'🐢'},
+ shark:{name:'두툽상어',icon:'🦈'},clownfish:{name:'흰동가리',icon:'🐠'},pufferfish:{name:'복어',icon:'🐡'}};
+const islandKinds=['penguin','duck','turtle'],seaKinds=['shark','clownfish','pufferfish'];
+const cleanName=value=>typeof value==='string'?Array.from(value.normalize('NFC').replace(/[\p{Cc}\p{Cf}]/gu,'').trim()).slice(0,16).join(''):'';
+function petName(species){return state.petNames[species]||'한알';}
+function subject(name){
+ const last=Array.from(name).at(-1),code=last?.codePointAt(0);
+ return name+((code>=0xac00&&code<=0xd7a3?(code-0xac00)%28!==0:/[bcdfghjklmnpqrstvxz]/i.test(last||''))?'이':'가');
+}
+function cleanBookPet(p){return p&&Object.hasOwn(pets,p.species)?{species:p.species,name:cleanName(p.name)||'한알',stage:Number.isInteger(p.stage)?Math.min(8,Math.max(2,p.stage)):2}:null;}
+function currentBookPet(){
+ const view=petView();
+ return view.species?{species:view.species,name:petName(view.species),stage:view.stage}:null;
+}
 const petKinds=Object.keys(pets),growthStages=['알','금이 간 알','갓 태어난 친구','작은 아기','스카프를 두른 어린 친구','첫 모험','장비를 얻은 탐험가','다 자란 친구','별 배지를 단 모험 대장'];
 const growthGoals=[3,7,12,18,25,35];
 const cons=[...'ㄱㄴㄷㄹㅁㅂㅅㅇㅈㅊㅋㅌㅍㅎㄲㄸㅃㅆㅉ'];
@@ -12,7 +25,7 @@ const voices='아 야 어 여 오 요 우 유 으 이 애 얘 에 예 와 왜 �
 const sounds=[...names,...voices], all=[...cons,...vowels], label=c=>sounds[all.indexOf(c)];
 const words=[['바나나','🍌'],['나비','🦋'],['나무','🌳'],['바다','🌊'],['고구마','🍠']];
 const newEarly=()=>({version:2,position:0,trail:null,open:false,recent:[],checks:{},tries:{}});
-const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,course:0,marks:{},vocab:{},diary:[],muted:false,species:null,growth:null,early:newEarly()});
+const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,course:0,marks:{},vocab:{},diary:[],muted:false,species:null,growth:null,habitat:'island',seaSpecies:null,seaStart:0,islandChoice:null,seaChoice:null,petNames:{},early:newEarly()});
 const validPack=id=>Object.hasOwn(routes.packs,id);
 function loadEarly(raw,at){
  const base=newEarly();
@@ -35,7 +48,13 @@ function load(){
   if(!raw||!Number.isInteger(raw.at)||raw.at<0||raw.at>8||!Number.isInteger(raw.word)||raw.word<0||
      !Number.isInteger(raw.fed)||raw.fed<0)return fresh();
   return {early:loadEarly(raw.early,raw.at),epoch:typeof raw.epoch==='string'?raw.epoch:'',at:raw.at,word:raw.word,fed:raw.fed,course:Number.isInteger(raw.course)&&raw.course>=0?Math.min(raw.course,HangulCourse.total):0,marks:raw.marks&&typeof raw.marks==='object'?raw.marks:{},vocab:raw.vocab&&typeof raw.vocab==='object'?raw.vocab:{},diary:Array.isArray(raw.diary)?raw.diary.filter(it=>it&&typeof it.text==='string'&&it.text.length<=120&&Number.isFinite(it.date)&&Math.abs(it.date)<=8640000000000000).slice(0,30):[],muted:raw.muted===true,
-   species:raw.at>=8&&petKinds.includes(raw.species)?raw.species:null,
+   species:raw.at>=8&&islandKinds.includes(raw.species)?raw.species:null,
+   habitat:raw.habitat==='sea'?'sea':'island',
+   seaSpecies:raw.at>=8&&seaKinds.includes(raw.seaSpecies)?raw.seaSpecies:null,
+   seaStart:Number.isInteger(raw.seaStart)?Math.min(500,Math.max(0,raw.seaStart)):0,
+   islandChoice:islandKinds.includes(raw.islandChoice)?raw.islandChoice:null,
+   seaChoice:seaKinds.includes(raw.seaChoice)?raw.seaChoice:null,
+   petNames:Object.fromEntries(petKinds.map(k=>[k,cleanName(raw.petNames?.[k])]).filter(([,name])=>name)),
    growth:raw.growth&&typeof raw.growth==='object'&&!Array.isArray(raw.growth)?Object.fromEntries(Object.entries(raw.growth).filter(([id,val])=>val===true&&/^(gift|lesson|letters|words|diary):.{1,110}$/u.test(id)).slice(0,500)):null};
  }catch{canSave=false;return fresh();}
 }
@@ -111,9 +130,9 @@ function soundButton(){
 }
 $('sound').onclick=()=>{change(s=>{s.muted=!s.muted;});if(state.muted){audioRequest++;stopSound();}soundButton();if(!state.muted&&tab==='play')playQuestion();else if(tab==='word-quiz'){wordQuizSoundButton();if(!state.muted)playWordQuiz();}};
 const rect=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
-function pickSpecies(){
- try{const raw=new Uint32Array(1);let n;do{crypto.getRandomValues(raw);n=raw[0];}while(n===0xffffffff);return petKinds[n%petKinds.length];}
- catch{return petKinds[Math.floor(Math.random()*petKinds.length)];}
+function pickSpecies(group){
+ try{const raw=new Uint32Array(1);let n;do{crypto.getRandomValues(raw);n=raw[0];}while(n===0xffffffff);return group[n%group.length];}
+ catch{return group[Math.floor(Math.random()*group.length)];}
 }
 function lessonGrowth(id,q){
  return 'lesson:'+id+':'+(q.growthKey||q.learn||q.word||q.card||q.title);
@@ -135,25 +154,37 @@ function baselineGrowth(s){
 }
 function ensureHatched(s){
  if(s.at<8)return;
- if(!s.species)s.species=pickSpecies();
+ if(!s.species)s.species=s.islandChoice||pickSpecies(islandKinds);
  if(!s.growth)s.growth=baselineGrowth(s);
+}
+function hatchSea(s){
+ if(s.at<8||s.seaSpecies)return;
+ ensureHatched(s);
+ s.seaSpecies=s.seaChoice||pickSpecies(seaKinds);
+ s.seaStart=Object.keys(s.growth).length;
+}
+function finishHatching(s){
+ ensureHatched(s);
+ if(s.habitat==='sea')hatchSea(s);
 }
 function earnGrowth(s,id){
  if(s.at<8||!id)return;
  ensureHatched(s);s.growth[id]=true;
 }
 function petView(){
- if(state.at>=8){
-  const count=Object.keys(state.growth||{}).length;
+ const sea=state.habitat==='sea',species=sea?state.seaSpecies:state.species;
+ if(state.at>=8&&species){
+  const count=Math.max(0,Object.keys(state.growth||{}).length-(sea?state.seaStart:0));
   const stage=2+growthGoals.filter(goal=>count>=goal).length;
-  return {species:state.species,stage,count,preview:false};
+  return {species,stage,count,preview:false,sea};
  }
+ if(sea)return {species:null,stage:state.at>=5?1:0,count:0,preview:false,sea};
  const preview=tab==='diary'||(tab==='play'&&(mode==='review'||mode==='trail'&&quiz?.unit>=4||mode==='chapter'&&(chapter.kind==='gift'||chapter.advanced||chapter.hatched)));
  return {species:null,stage:preview?2:state.at>=5?1:0,count:0,preview};
 }
 function petSpeaker(){
  const view=petView(),pet=pets[view.species];
- return pet?pet.icon+' '+pet.name+' 한알이 말해요':view.preview?'✨ 연습 친구가 말해요':'🥚 알이 말해요';
+ return pet?pet.icon+' '+subject(petName(view.species))+' 말해요':view.preview?'✨ 연습 친구가 말해요':view.sea?'🫧 바닷속 알이 말해요':'🥚 알이 말해요';
 }
 function fallbackPet(c,view){
  c.save();
@@ -181,8 +212,13 @@ function garden(){
  for(const [x,y]of [[16,96],[36,104],[54,92],[248,107],[276,96],[291,109]]){r('#6b9b62',x,y+4,3,5);r('#fff3b0',x-2,y,7,4);r('#eba66e',x,y,3,3);}
  r('#a6b881',126,110,68,5);
  const view=petView(),pet=pets[view.species];
- if(!(globalThis.HanalPetArt?.paint(c,view.species,view.stage)))fallbackPet(c,view);
- $('pet-name').textContent=pet?pet.name+' 한알':view.preview?'연습 친구':'나의 작은 알';
+ const art=view.sea?globalThis.HanalSeaArt:globalThis.HanalPetArt;
+ if(!art?.paint(c,view.species,view.stage))fallbackPet(c,view);
+ $('habitat').dataset.habitat=view.sea?'sea':'island';
+ $('pet-name').textContent=pet?petName(view.species)+' · '+pet.name:view.preview?'연습 친구':view.sea?'바닷속 신비한 알':'나의 작은 알';
+ renderPetControls(view);
+ if(tab==='play'&&quiz)$('step').textContent=(mode==='chapter'||mode==='trail'?'연습 · ':'')+quiz.step+' · '+petSpeaker();
+ if(tab==='word-quiz'&&wordRound)renderWordQuizPrompt();
  $('pet-mood').textContent=view.preview?'미리 보기 · 본편 알은 그대로':view.stage>=2?growthStages[view.stage]:(view.stage===1?'부화 준비 ':'알 돌보기 ')+(state.early.version>0?'':Math.min(state.at,8)+' / 8');
  const row=$('pet-growth');
  row.hidden=view.stage<2||view.preview;
@@ -194,8 +230,59 @@ function garden(){
   bar.setAttribute('aria-valuetext',goal?'처음 맞힌 문제 '+view.count+'개, 다음 단계까지 '+(goal-view.count)+'개':'모든 성장 단계 완료');
  }
  $('diary-speaker').textContent='10 · 그림책 · '+petSpeaker();
- if(tab==='diary')paintBookPet();
+ $('diary-title').textContent=(view.species?petName(view.species):'한알')+'의 그림책';
+ if(tab==='diary'){
+  paintBookPet();
+  refreshBookCaption();
+ }
 }
+function renderPetControls(view){
+ const sea=view.sea,choice=$('pet-choice'),habitat=sea?'sea':'island';
+ for(const id of ['island','sea'])$('pet-'+id).setAttribute('aria-pressed',String(id===habitat));
+ $('pet-choice-wrap').hidden=!!view.species||view.preview;
+ if(choice.dataset.habitat!==habitat){
+  choice.dataset.habitat=habitat;
+  choice.replaceChildren(new Option('🎲 랜덤 · 만날 때까지 비밀',''),...(sea?seaKinds:islandKinds).map(kind=>new Option(pets[kind].icon+' '+pets[kind].name,kind)));
+ }
+ choice.value=(sea?state.seaChoice:state.islandChoice)||'';
+ $('hatch-sea').hidden=!sea||!!view.species||state.at<8;
+ $('pet-name-button').hidden=!view.species;
+ $('pet-name-button').textContent=view.species&&state.petNames[view.species]?'이름 바꾸기':'이름 지어 주기';
+ const form=$('pet-name-form');
+ if(!view.species||form.dataset.species!==view.species)form.hidden=true;
+}
+function editPetName(){
+ const species=petView().species;if(!species)return;
+ const form=$('pet-name-form'),input=$('pet-name-input');
+ form.dataset.species=species;form.hidden=false;
+ input.value=state.petNames[species]||'';input.focus();
+}
+for(const habitat of ['island','sea'])$('pet-'+habitat).onclick=()=>{
+ if(state.habitat===habitat)return;
+ if(!change(s=>{s.habitat=habitat;}))return;
+ audioRequest++;stopSound();
+ $('pet-name-status').textContent='';garden();
+};
+$('pet-choice').onchange=()=>{
+ const sea=state.habitat==='sea',key=sea?'seaChoice':'islandChoice',value=$('pet-choice').value;
+ if((sea?seaKinds:islandKinds).includes(value)||!value)change(s=>{if(!(sea?s.seaSpecies:s.species))s[key]=value||null;});
+};
+$('hatch-sea').onclick=()=>{
+ if(!change(hatchSea))return;
+ garden();editPetName();speak('feedback:hatch');
+};
+$('pet-name-button').onclick=editPetName;
+$('pet-name-cancel').onclick=()=>{$('pet-name-form').hidden=true;$('pet-name-button').focus();};
+$('pet-name-form').onsubmit=e=>{
+ e.preventDefault();
+ const species=petView().species;
+ if(!species||species!==e.currentTarget.dataset.species)return;
+ const name=cleanName($('pet-name-input').value);
+ if(!change(s=>{if(name)s.petNames[species]=name;else delete s.petNames[species];}))return;
+ e.currentTarget.hidden=true;garden();
+ $('pet-name-status').textContent=name?name+' 이름을 지어 줬어요.':'기본 이름 한알로 돌아갔어요.';
+ $('pet-name-button').focus();
+};
 function shuffleWith(options,rng){
  const out=[...options];
  for(let i=out.length-1;i>0;i--){
@@ -377,7 +464,7 @@ function updateEarlyAnswer(s,q,first){
  if(q.unit===1)s.at=Math.min(2,s.at+1);
  if(q.unit===2)s.at=Math.min(6,s.at+1);
  if(q.unit===3){
-  if(following?.unit!==3){s.at=8;ensureHatched(s);return true;}
+  if(following?.unit!==3){s.at=8;finishHatching(s);return true;}
   s.at=7;
  }
  if(q.unit===4){s.word++;s.fed++;earnGrowth(s,'gift:'+q.word);}
@@ -652,7 +739,7 @@ function choose(btn,value){
    else if(mode==='practice'&&quiz.mark)earnGrowth(s,'letters:'+quiz.mark);
   }
   if(mode==='story'){if(s.at<8)s.at++;else if(s.word<5){s.word++;s.fed++;}else s.course=Math.min(s.course+1,HangulCourse.total);}
-  if(!wasHatched&&mode==='story'&&s.at===8)ensureHatched(s);
+  if(!wasHatched&&mode==='story'&&s.at===8)finishHatching(s);
   advanced=true;
  });
  if(!ok||!advanced){if(mode==='story')nextStory();return;}
@@ -678,7 +765,7 @@ function choose(btn,value){
   $('hint-audio').hidden=false;
  }
  if(mode==='review'||mode==='trail'&&!state.early.open||mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent='단계 고르기 →';
- $('continue').hidden=false;$('continue').focus();
+ $('continue').hidden=false;if(hatch&&mode==='story')editPetName();else $('continue').focus();
 }
 function stageMenu(){
  audioRequest++;stopSound();openTab('stages');$('stages-title').focus();
@@ -724,7 +811,7 @@ for(const b of $('stages').querySelectorAll('[data-chapter]'))b.onclick=()=>star
 $('dex-tab').onclick=()=>{audioRequest++;stopSound();openTab('dex');};
 for(const k of ['consonants','vowels'])$(k).onclick=()=>{set=k;$('letter-info').textContent='';renderDex();};
 $('practice').onclick=()=>{mode='practice';chapter=null;openTab('play');nextPractice();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
-$('reset').onclick=()=>{if(!confirm('본편 진도, 글자·단어 도감과 모험 일기를 모두 지우고 처음부터 할까요?'))return;resetWordQuiz();state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
+$('reset').onclick=()=>{if(!confirm('본편 진도, 두 친구와 이름, 글자·단어 도감과 그림책을 모두 지우고 처음부터 할까요?'))return;resetWordQuiz();state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
 const labelsByLevel={open:'받침 없음',simple:'기본 받침',hard:'어려운 받침',vowel:'복잡한 모음'};
 const allWords=HangulCourse.library();
 for(const name of [...new Set(allWords.map(x=>x.category))])$('word-category').add(new Option(name,name));
@@ -767,11 +854,15 @@ function wordQuizSoundButton(){
 function playWordQuiz(){
  if(wordRound)speak('library:'+wordRound.entry.word);
 }
+function renderWordQuizPrompt(){
+ const speaker=petView().species?subject(petName(petView().species)):'한알이';
+ $('word-quiz-prompt').textContent=speaker+(wordRound.reading?' 보여 준 낱말과 어울리는 그림을 골라 줄래?':' 부른 낱말 카드를 찾아 줄래?');
+}
 function renderWordQuiz(){
  const {entry,reading,options,solved,selected,feedback}=wordRound;
  $('word-quiz-count').textContent=wordPass+'바퀴 · '+wordNumber+' / '+allWords.length;
  $('word-quiz-title').textContent=reading?'단어를 보고 그림을 골라요':'소리를 듣고 단어를 골라요';
- $('word-quiz-prompt').textContent=reading?'한알이 보여 준 낱말과 어울리는 그림을 골라 줄래?':'한알이 부른 낱말 카드를 찾아 줄래?';
+ renderWordQuizPrompt();
  $('word-quiz-target').textContent=reading?entry.word:'🎧 무슨 단어일까?';
  $('word-quiz-feedback').textContent=feedback;
  $('word-quiz-next').hidden=!solved;
@@ -836,24 +927,36 @@ $('diary-word-quiz').onclick=openWordQuiz;
 $('word-quiz-next').onclick=()=>{nextWordQuiz();$('word-quiz-title').focus();playWordQuiz();};
 $('word-quiz-back').onclick=()=>$('words-tab').click();
 $('word-quiz-listen').onclick=playWordQuiz;
-let bookPage={place:null,action:null,saved:false};
+let bookPage={place:null,action:null,saved:false,pet:null};
 function getPlace(id){return Object.hasOwn(bookData,id)?bookData[id]:null;}
 function currentBookAction(place,index){
  return place&&Number.isInteger(index)?place.actions[index]||null:null;
 }
-function storyText(place,action){return '한알이 '+place.label+'에서 '+action[2];}
+function storyText(place,action){const pet=bookPage.saved?bookPage.pet:currentBookPet();return subject(pet?.name||'한알')+' '+place.label+'에서 '+action[2];}
+function refreshBookCaption(){
+ const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
+ $('book-caption').textContent=action?storyText(place,action):'';
+}
+
 function paintBookPet(){
  const canvas=$('book-pet'),c=canvas.getContext('2d');
  c.clearRect(0,0,canvas.width,canvas.height);
- const view=petView(),stage=view.species?view.stage:state.at>=5?1:0;
- if(!globalThis.HanalPetArt?.paintBookPet(c,view.species,stage)){
+ const now=petView(),view=bookPage.saved?bookPage.pet||{species:null,stage:0}:now,stage=view.species?view.stage:state.at>=5?1:0;
+ const sea=view.species?seaKinds.includes(view.species):now.sea;
+ if(!(sea?globalThis.HanalSeaArt:globalThis.HanalPetArt)?.paintBookPet(c,view.species,stage)){
   c.font='126px system-ui,sans-serif';c.textAlign='center';c.fillText(pets[view.species]?.icon||'🥚',144,164);
  }
 }
 function narrateBook(){
  const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
- if(action)speak('book:read:'+bookPage.place+':'+bookPage.action);
- else if(place)speak('book:action:'+bookPage.place);
+ $('book-audio-note').textContent='';
+ if(action){
+  const pet=bookPage.saved?bookPage.pet:currentBookPet();
+  if(pet&&pet.name!=='한알'){
+   if(state.muted)return;
+   if(!speak(storyText(place,action)))$('book-audio-note').textContent='이름을 넣은 문장은 기기의 한국어 음성이 있으면 들을 수 있어요.';
+  }else speak('book:read:'+bookPage.place+':'+bookPage.action);
+ }else if(place)speak('book:action:'+bookPage.place);
  else speak('book:where');
 }
 function bookChoice(icon,label,click){
@@ -870,8 +973,9 @@ function renderBook(animate=false){
  $('book-deco').textContent=place?.deco||'☁️ 🌼';
  $('book-prop').textContent=action?.[1]||'';
  $('book-prop').hidden=!action;
- $('book-caption').textContent=action?storyText(place,action):'';
+ refreshBookCaption();
  $('book-caption').hidden=!action;
+ $('book-audio-note').textContent='';
  $('book-prompt').textContent=bookPage.saved?'우리 이야기를 또 만들어 볼까?':action?'우리 이야기가 만들어졌어!':place?place.question:'우리 어디로 갈까?';
  const cards=action?[]:place?
   place.actions.map(([label,icon],index)=>bookChoice(icon,label,()=>{
@@ -893,7 +997,7 @@ function renderDiary(){
   const place=getPlace(entry.place),action=currentBookAction(place,entry.action);
   if(action){
    const button=bookChoice(place.icon+' '+action[1],entry.text,()=>{
-    bookPage={place:entry.place,action:entry.action,saved:true};$('diary-status').textContent='';
+    bookPage={place:entry.place,action:entry.action,saved:true,pet:cleanBookPet(entry.pet)};$('diary-status').textContent='';
     renderBook(true);narrateBook();$('book-prompt').focus();
    });
    li.append(button,date);
@@ -921,12 +1025,12 @@ $('book-new').onclick=()=>openDiary(true);
 $('diary-save').onclick=()=>{
  const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
  if(!action||bookPage.saved)return;
- const text=storyText(place,action);
+ const text=storyText(place,action),pet=currentBookPet();
  if(!change(s=>{
-  s.diary=[{date:Date.now(),text,place:bookPage.place,action:bookPage.action},...s.diary].slice(0,30);
+  s.diary=[{date:Date.now(),text,place:bookPage.place,action:bookPage.action,pet},...s.diary].slice(0,30);
   earnGrowth(s,'diary:first');
  }))return;
- bookPage.saved=true;garden();renderBook();renderDiary();
+ bookPage.saved=true;bookPage.pet=pet;garden();renderBook();renderDiary();
  $('diary-status').textContent=canSave?'우리 이야기를 그림책에 붙였어!':'이 브라우저에서는 지금 창에서만 볼 수 있어요.';
  speak('book:saved');$('book-new').focus();
 };
