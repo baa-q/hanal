@@ -67,7 +67,7 @@ function stopSound(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
-const audioClip=k=>globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+const audioClip=k=>globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 function speak(t, announce=false, more=[]){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;
@@ -89,6 +89,21 @@ function speak(t, announce=false, more=[]){
   engine.speak(u);return true;
  }
  return part();
+}
+function choiceVoice(value){
+ if(all.includes(value))return [label(value)];
+ const word=value.trim();
+ const key=[word,'library:'+word,'trail:word:'+word,'quiz:text:'+word,'quiz:text:'+word+'.','quiz:beat:'+word,'pick:'+word].find(k=>audioClip(k));
+ if(key)return [key];
+ const letters=[...word].map(c=>'quiz:beat:'+c);
+ if(letters.length&&letters.every(k=>audioClip(k)))return letters;
+ // Custom text, if any, can use a local Korean voice. Do not send it to a network voice.
+ if(window.speechSynthesis?.getVoices().some(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang)))return [word];
+ return [];
+}
+function sayChoice(value,after=[]){
+ const [first,...rest]=[...choiceVoice(value),...after];
+ return first?speak(first,false,rest):false;
 }
 function soundButton(){
  $('sound').setAttribute('aria-pressed',String(!state.muted));
@@ -462,7 +477,7 @@ const reactionGroups={
  gift:['gift','gift2','gift3']
 };
 const reactionTurns=Object.create(null);
-function react(key,prefix='',read=true,more=[]){
+function react(key,prefix='',read=true,more=[],choice=null){
  const group=reactionGroups[key];
  if(group){
   const count=reactionTurns[key]||0;
@@ -471,7 +486,9 @@ function react(key,prefix='',read=true,more=[]){
  }
  const id='feedback:'+key,line=reactionLines[id];
  $('feedback').textContent=prefix+line;
- if(read)speak(globalThis.HangulClips?.[id]?id:line,false,more);
+ const voice=globalThis.HangulClips?.[id]?id:line;
+ if(choice!==null)sayChoice(choice,read?[voice,...more]:[]);
+ else if(read)speak(voice,false,more);
 }
 function clearPetWork(){
  const host=$('pet-work');host.replaceChildren();host.hidden=true;host.className='pet-work';
@@ -593,7 +610,7 @@ window.addEventListener('storage',event=>{
 });
 
 function choose(btn,value){
- if(done)return;
+ if(done){sayChoice(value);return;}
  const latest=current();
  if(stamp.epoch!==latest.epoch || (mode==='story' && (stamp.at!==latest.at || stamp.word!==latest.word||stamp.course!==latest.course||stamp.early!==latest.early.position))||
     (mode==='trail'&&(stamp.trail!==latest.early.trail?.position||stamp.cycle!==latest.early.trail?.cycle))){
@@ -612,12 +629,12 @@ function choose(btn,value){
   const firstMiss=!$('choices').querySelector('.try-again');
   btn.classList.add('try-again');
   if(!fillAnswerSlot(value,false))showPetWork(value,{correct:false});
-  react('retry',assembled.length?assembled.join(' · ')+' · …  ':'',firstMiss&&player.paused);
+  react('retry',assembled.length?assembled.join(' · ')+' · …  ':'',firstMiss,[],value);
   return;
  }
  if(quiz.seq){
   assembled.push(value);
-  if(assembled.length<quiz.seq.length){showPetWork(value);$('feedback').textContent=assembled.join(' · ')+' · …';return;}
+  if(assembled.length<quiz.seq.length){showPetWork(value);$('feedback').textContent=assembled.join(' · ')+' · …';sayChoice(value);return;}
  }
  const score=$('choices').querySelector('.try-again')?1:2;
  let advanced=false,hatchNow=false;
@@ -643,17 +660,18 @@ function choose(btn,value){
  const hatch=hatchNow||!quiz.route&&mode==='story'&&stamp.at===7||mode==='chapter'&&chapter.kind==='combine'&&chapter.index===chapter.end-1;
  if(hatch&&mode==='chapter')chapter.hatched=true;
  garden();showPetWork(value,{complete:true});
+ const reward=(kind,prefix='',tail=[])=>react(kind,prefix,true,tail,value);
  if(hatch&&mode==='story'){
   $('step').textContent=quiz.step+' · '+petSpeaker();
-  react('hatch');
+  reward('hatch');
  }else if(hatch){
   $('step').textContent='연습 · '+quiz.step+' · '+petSpeaker();
-  react('joined');
- }else if(mode==='practice')react('found');
- else if(quiz.gift)react('gift',quiz.word+' 완성! ');
- else if(quiz.narration==='listen-only:vowel')react('found','',true,['library:'+quiz.word]);
- else if(quiz.word&&!quiz.word.includes(' '))react('joined',quiz.word+' 완성! ');
- else react(quiz.dots?'heard':'found');
+  reward('joined');
+ }else if(mode==='practice')reward('found');
+ else if(quiz.gift)reward('gift',quiz.word+' 완성! ');
+ else if(quiz.narration==='listen-only:vowel')reward('found','',['library:'+quiz.word]);
+ else if(quiz.word&&!quiz.word.includes(' '))reward('joined',quiz.word+' 완성! ');
+ else reward(quiz.dots?'heard':'found');
  if(quiz.check){
   const blind=state.early.tries[key]==='alone';
   $('feedback').textContent=blind?'혼자 읽었구나! 잘했어.':'다시 읽어서 찾아냈구나!';
@@ -764,7 +782,6 @@ function renderWordQuiz(){
   if(reading)button.classList.add('picture-choice');
   if(solved&&option===entry)button.classList.add('correct');
   else if(selected===option)button.classList.add('try-again');
-  button.disabled=solved;
   button.onclick=()=>selectWordQuiz(option);
   return button;
  }));
@@ -790,7 +807,9 @@ function nextWordQuiz(){
  renderWordQuiz();
 }
 function selectWordQuiz(option){
- if(!wordRound||wordRound.solved)return;
+ if(!wordRound)return;
+ if(wordRound.solved){sayChoice(option.word);return;}
+ const firstTry=!wordRound.selected;
  wordRound.selected=option;
  const right=option===wordRound.entry;
  if(right&&state.at>=8){
@@ -802,13 +821,9 @@ function selectWordQuiz(option){
  const response=right?'feedback:'+replies[(wordNumber-1)%replies.length]:'feedback:retry';
  wordRound.feedback=reactionLines[response]+(right?' '+wordRound.entry.icon+' '+wordRound.entry.word:'');
  renderWordQuiz();
- if(right){
-  $('word-quiz-next').focus();
-  speak(response,false,['library:'+option.word]);
- }else{
-  $('word-quiz-choices').querySelector('.try-again').focus();
-  speak(response,false,['library:'+wordRound.entry.word]);
- }
+ if(right)$('word-quiz-next').focus();
+ else $('word-quiz-choices').querySelector('.try-again').focus();
+ sayChoice(option.word,right||firstTry?[response]:[]);
 }
 function openWordQuiz(){
  audioRequest++;stopSound();openTab('word-quiz');
