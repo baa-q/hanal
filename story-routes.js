@@ -165,17 +165,17 @@
    const right=lines[index], used=new Set([right.icon]),chosen=[right];
    for(const row of alternatives()){if(used.has(row.icon))continue;used.add(row.icon);chosen.push(row);if(chosen.length===3)break;}
    const opts=shuffle(chosen);
-   return {id:right.text,step,title:'배운 낱말로 쪽지를 읽어요',prompt:'쪽지를 읽고, 뜻에 맞는 그림을 골라 줄래?',card:right.text,
+   return {id:right.text,step,title:'쪽지를 읽어요',prompt:'맞는 그림을 골라 봐.',card:right.text,
     opts:opts.map(x=>x.text), answer:right.text,visual:Object.fromEntries(opts.map(x=>[x.text,x.icon])),narration:'lesson:sentence-read',hint:hint(right.text)};
   }
   if(index===2){
    const {text}=lines[2],seq=text.split(' '),wrong=alternatives().flatMap(r=>r.text.split(' ')).find(t=>!seq.includes(t)&&t.endsWith('.'));
-   return {id:text,step,title:'배운 낱말로 문장을 만들어요',prompt:'단어 카드를 순서대로 눌러서 내 쪽지를 만들어 줄래?',card:text,
+   return {id:text,step,title:'문장을 만들어요',prompt:'단어를 이어 문장을 만들어 봐.',card:text,
     opts:shuffle([...new Set([...seq,wrong])]),seq,word:text,narration:'lesson:sentence-build',hint:hint(text)};
   }
   const selected=lines.slice(3,5),seq=selected.map(x=>x.text),card=seq.join(' ');
   const other=alternatives().find(x=>!selected.some(s=>s.icon===x.icon||s.text===x.text));
-  return {id:card,step,title:'배운 낱말로 장면을 이어요',prompt:'두 문장을 잘 읽고, 먼저 나오는 장면부터 골라 줄래?',card,opts:shuffle([...seq,other.text]),seq,word:card,
+  return {id:card,step,title:'장면을 이어요',prompt:'문장 순서대로 그림을 골라 봐.',card,opts:shuffle([...seq,other.text]),seq,word:card,
    visual:Object.fromEntries([...selected,other].map(x=>[x.text,x.icon])),narration:'lesson:story-two',hint:hint(card)};
  }
  function draw(keys,history,shuffle){

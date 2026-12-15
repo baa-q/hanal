@@ -1,0 +1,32 @@
+/* A little painted guidebook, not a second app panel. */
+#world-drawer{
+ --adult-brown:#4a321e;--adult-ink:#553924;--adult-line:#c8a778;
+ width:min(calc(100% - 22px),500px);max-height:calc(100svh - 20px);padding:clamp(12px,3.7vw,24px);color:var(--adult-brown);
+ border:1px solid #8b633e;border-radius:12px 23px 23px 13px;
+ background:linear-gradient(90deg,#a97e4651 0,transparent 6%,transparent 95%,#b98b502e 100%),repeating-linear-gradient(2deg,#d2a96b13 0 1px,transparent 1px 3px),radial-gradient(ellipse at 79% 16%,#fdf5d6bb,transparent 72%),radial-gradient(ellipse at 18% 94%,#dba76638,transparent 65%),#f7ebcd;
+ box-shadow:inset 5px 0 #8a583e70,inset -5px 0 #a772443c,0 3px 0 2px #80563a,0 7px 0 1px #d4ae73,0 9px 0 2px #6d4730,0 17px 35px #211b17a6;
+}
+#world-drawer::backdrop{background:#303927b5}
+#world-drawer .adult-book-head{position:relative;top:auto;display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 9px;padding:4px 2px 7px 5px;background:none;border:0;border-bottom:1px solid #8e673c67}
+#world-drawer .adult-book-head h2{font:900 clamp(1.48rem,7vw,2rem)/1.1 'Noto Serif CJK KR',ui-serif,serif;margin:4px 0 0;color:var(--adult-brown)}
+.adult-book-kicker{display:block;color:#65482b;font-size:.72rem;font-weight:800;letter-spacing:.03em}
+#world-drawer .adult-book-head button{min-width:56px;min-height:44px;font-size:.84rem;font-weight:850;color:var(--adult-brown);border:0;border-radius:0;background:var(--paint-plaque) center/100% 100% no-repeat}
+#world-drawer .adult-fold{border:0;border-bottom:1px solid #966d4155;border-radius:0;margin:0;padding:0;background:transparent}
+#world-drawer .adult-fold:last-child{border-bottom:0}
+#world-drawer summary{display:grid;grid-template-columns:45px minmax(0,1fr) 23px;align-items:center;gap:7px;min-height:64px;padding:3px 4px 3px 2px;cursor:pointer;list-style:none;touch-action:manipulation}
+#world-drawer summary::-webkit-details-marker{display:none}
+#world-drawer summary strong{display:block;color:var(--adult-brown);font-size:1rem;line-height:1.14}
+#world-drawer summary small{display:block;color:#68462e;font-size:.74rem;line-height:1.22;margin-top:3px}
+.adult-spot{width:43px;height:45px;background:var(--paint-book) center/contain no-repeat;transform:rotate(-6deg)}
+.adult-audio .adult-spot{background-image:var(--paint-bell)}
+.adult-friend .adult-spot{background-image:var(--paint-egg)}
+.adult-storage .adult-spot{background-image:var(--paint-house)}
+.adult-fold-arrow{justify-self:center;width:8px;height:8px;border-right:2px solid #654126;border-bottom:2px solid #654126;transform:translateY(-2px) rotate(45deg)}
+.adult-fold[open] .adult-fold-arrow{transform:translateY(2px) rotate(225deg)}
+#world-drawer .adult-fold-body{padding:4px 0 10px 5px;color:var(--adult-ink)}
+#world-drawer :is(.adult-fold-body nav button,.adult-sound button,.pet-habitats button,.pet-controls .ghost){min-height:44px;color:var(--adult-brown);border:0;border-radius:0;background:var(--paint-plaque) center/100% 100% no-repeat}
+#world-drawer :is(.adult-fold-body nav button,.adult-sound button,.pet-habitats button)[aria-pressed=true]{color:#2e3c22;filter:drop-shadow(0 0 2px #54713e)}
+#world-drawer :is(.pet-caption,.pet-controls,.pet-name-form,#pet-growth){background:#fff3d139;border-color:#b59d71;color:var(--adult-ink)}
+#world-drawer summary:focus-visible,#world-drawer button:focus-visible{outline:2px solid #496341;outline-offset:1px}
+#world-drawer #reset{background:#f8e3c5;border-color:#b57961}
+@media(max-width:360px){#world-drawer summary{min-height:58px;grid-template-columns:38px minmax(0,1fr) 20px}.adult-spot{width:36px;height:40px}}

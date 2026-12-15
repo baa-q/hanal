@@ -75,3 +75,7 @@ body[data-tab=diary] .world-hud{display:none}
  .book-bottom{grid-row:2;grid-column:2;align-self:center}
  #diary #book-pet{width:min(100%,51svh);bottom:10%}
 }
+
+/* Stage ten follows the same picture-choice spread as the forest storybook. */
+#diary .book-options[data-layout=learned-actions] .book-choice{padding:8px 9px;min-height:64px;align-content:center}
+#diary .book-options[data-layout=learned-actions] .book-choice strong{font-size:clamp(.77rem,3.4vw,1.07rem);line-height:1.15;word-break:keep-all;overflow-wrap:anywhere}

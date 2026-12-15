@@ -92,3 +92,51 @@ body[data-egg="true"] .scene-art::after{content:"";position:absolute;inset:-8% -
 :is(#choices,#word-quiz-choices) button:disabled{opacity:.58;cursor:default;filter:saturate(.7)}
 .word-learned{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700;color:#3f523b}
 .word-learned input{width:19px;height:19px;accent-color:#49653e}
+
+/* Keep every part of the painted question cloud in the normal flow. */
+.pet-talk{padding:clamp(22px,3.25svh,38px) clamp(28px,9vw,58px)}
+.pet-talk::before{inset:-17px -5px -7px}
+.pet-talk :is(h2,.kicker,#prompt,#word-quiz-prompt,.route-focus,#lesson-card,.lesson-card){word-break:keep-all;overflow-wrap:anywhere}
+.pet-talk h2{line-height:1.2}
+.pet-talk .kicker{font-variant-numeric:tabular-nums}
+.pet-talk #lesson-card .question-picture{margin:0;line-height:1.13}
+.pet-talk #pet-work{box-sizing:border-box;position:static;inset:auto;width:max-content;max-width:100%;min-width:0;margin:6px auto 0;padding:3px 5px;box-shadow:none;border-width:1px}
+.pet-talk #pet-work .pet-tiles{gap:4px;max-width:100%}
+.pet-talk #pet-work .pet-tile{box-sizing:border-box;display:flex;align-items:center;justify-content:center;height:auto;min-height:29px;line-height:1.1;padding:3px 5px}
+.pet-talk #pet-work .pet-complete .pet-tile{animation:none;min-width:44px;min-height:44px;padding:1px 7px 3px}
+.pet-talk #pet-work .pet-complete .pet-glyph{display:block;transform:translateY(-.05em);line-height:1}
+.pet-talk #pet-work.pet-sentence .pet-tiles{flex-flow:row wrap;justify-content:center}
+.pet-talk #pet-work.pet-sentence .pet-tile{animation:none;flex:0 0 auto;min-width:clamp(25px,6.5vw,44px);max-width:100%;min-height:27px;padding:3px 5px;font-size:clamp(.76rem,3.3vw,1.02rem);white-space:nowrap}
+.pet-talk #pet-work .pet-tile-empty{background:#dbe9c9;border:1px dashed #90a17d}
+#play #feedback:not(:empty),#word-quiz #word-quiz-feedback:not(:empty){
+ box-sizing:border-box;width:fit-content;min-width:min(150px,100%);max-width:min(100%,340px);margin:4px auto;
+ padding:6px 18px;background:var(--paint-plaque) center/100% 100% no-repeat;border:0;box-shadow:none;
+ text-align:center;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;line-height:1.3;
+}
+#play #feedback:empty,#word-quiz #word-quiz-feedback:empty{display:none}
+:is(#play,#word-quiz) :is(#hint-audio,.listen-alternate){
+ box-sizing:border-box;min-height:44px;min-width:0;max-width:100%;padding:5px 13px;
+ margin-inline-start:2px;border:0;border-radius:0;box-shadow:none;
+ color:#432b19;font-weight:800;background:var(--paint-plaque) center/100% 100% no-repeat;
+}
+body[data-tab="play"].sentence-work #choices button{font-size:clamp(.9rem,4vw,1.19rem);word-break:keep-all;overflow-wrap:anywhere}
+@media(max-height:630px){
+ .pet-talk{padding-block:16px}
+ .pet-talk::before{inset:-17px -4px -7px}
+ body[data-tab="play"].sentence-work .world-hud{min-height:49px}
+ body[data-tab="play"].sentence-work .pet-scene.speaking .scene-art{max-width:calc(13svh * 288 / 208)}
+ body[data-tab="play"].sentence-work .pet-talk{padding-block:12px}
+ body[data-tab="play"].sentence-work .pet-talk h2{font-size:clamp(1.05rem,5.2vw,1.42rem)}
+ body[data-tab="play"].sentence-work #play #feedback:not(:empty){margin-block:2px}
+ body[data-tab="play"].sentence-work #choices{gap:4px;margin-block:3px}
+ body[data-tab="play"].sentence-work #choices button{min-height:44px;padding-block:6px}
+ body[data-tab="play"].sentence-work #play :is(#listen,#hint-audio,#continue){min-height:44px}
+}
+@media(max-width:350px){
+ :is(#play,#word-quiz) :is(#hint-audio,.listen-alternate){padding-inline:10px;font-size:.82rem}
+}
+
+@media(orientation:landscape) and (min-width:740px){
+ body[data-tab="play"].sentence-work main{padding-bottom:max(12px,env(safe-area-inset-bottom))}
+ body[data-tab="play"].sentence-work .pet-scene.speaking .scene-art{max-width:calc(20svh * 288 / 208)}
+}

@@ -58,14 +58,14 @@
  // Keep the main adventure checkpoints and difficulty progression compatible with existing saves.
  const layout={hard:[0,0,0,1,1,1,2],sentence:[0,0,1,2]};
  const prompts={
-  read:'글자를 보고, 내가 받을 선물 그림을 골라 줄래?',
-  simple:'받침 하나를 붙여서, 내가 찾는 낱말을 만들어 줄래?',
-  hard1:'글자 맨 아래를 잘 봐. 내가 말한 낱말은 어느 카드일까?',
-  hard2:'받침 두 개가 나란히 들어 있어. 내가 말한 낱말을 찾아 줄래?',
-  vowel:'내가 부르는 낱말을 잘 들어 봐. 어떤 모음이 들어 있을까?',
-  sentenceRead:'쪽지를 읽어 봐. 무슨 뜻인지 맞는 그림을 골라 줄래?',
-  sentenceBuild:'단어 카드를 순서대로 눌러서 내 쪽지를 만들어 줄래?',
-  story:'두 문장을 잘 읽고, 먼저 일어난 장면부터 골라 줄래?'
+  read:'맞는 그림을 골라 봐.',
+  simple:'받침을 붙여 봐.',
+  hard1:'맞는 받침을 골라 봐.',
+  hard2:'낱말을 듣고 겹받침을 골라 봐.',
+  vowel:'어떤 모음이 들려?',
+  sentenceRead:'맞는 그림을 골라 봐.',
+  sentenceBuild:'단어를 이어 문장을 만들어 봐.',
+  story:'문장 순서대로 그림을 골라 봐.'
  };
  const key=row=>typeof row==='string'?row:Array.isArray(row)?JSON.stringify(row):row.id;
  function question(id,group,row,shuffle){
@@ -96,7 +96,7 @@
   if(id==='hard'){
    if(group===2){
     const [word,suffix,heard]=row,joined=word+suffix;
-    return {...base,title:'소리가 이어져요',prompt:'두 글자를 붙였을 때의 글자를 골라 줘. 이어지는 소리도 들어 봐!',card:word+'　'+suffix,
+    return {...base,title:'소리가 이어져요',prompt:'두 글자를 이어 봐.',card:word+'　'+suffix,
      opts:shuffle([joined,word,heard]),answer:joined,narration:'quiz:link',tail:['quiz:text:'+joined],learn:word,growthKey:'link:'+joined};
    }
    const {word,i}=row,[a,b,c]=split(word[i]),double=group===1;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#486547"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>한알 · Hanal</title><link rel="stylesheet" href="./style.css?v=18"><style>#hanal-bgm{min-width:36px;padding:3px 7px;font-size:16px}#hanal-bgm[aria-pressed=false]{opacity:.77}</style><link rel="stylesheet" href="./world.css?v=1"><link rel="stylesheet" href="./kids-world.css?v=3"><link rel="stylesheet" href="./story-scene.css?v=1"></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#486547"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>한알 · Hanal</title><link rel="stylesheet" href="./style.css?v=18"><style>#hanal-bgm{min-width:36px;padding:3px 7px;font-size:16px}#hanal-bgm[aria-pressed=false]{opacity:.77}</style><link rel="stylesheet" href="./world.css?v=1"><link rel="stylesheet" href="./kids-world.css?v=4"><link rel="stylesheet" href="./story-scene.css?v=2"><link rel="stylesheet" href="./adult-book.css?v=1"><link rel="preload" as="image" href="./watercolor-pets.webp?v=1"><script defer src="./adult-book.js?v=1"></script></head>
 <body data-tab="play" data-world="island"><main>
 <header class="world-hud">
  <button id="world-menu" class="child-home-link story-piece" type="button" aria-haspopup="dialog" aria-controls="child-home" aria-label="한알의 숲으로"></button>
@@ -10,19 +10,38 @@
   <h2 id="child-home-title" tabindex="-1">한알의 숲</h2>
   <div class="child-choices">
    <button id="child-play" class="child-place" type="button"><span class="child-object" aria-hidden="true"></span><strong>놀기</strong></button>
-   <a id="child-color" class="child-place" href="./coloring.html?v=9"><span class="child-object" aria-hidden="true"></span><strong>색칠하기</strong></a>
+   <a id="child-color" class="child-place" href="./coloring.html?v=10"><span class="child-object" aria-hidden="true"></span><strong>색칠하기</strong></a>
    <button id="child-book" class="child-place" type="button"><span class="child-object" aria-hidden="true"></span><strong>이야기책</strong></button>
   </div>
   <button id="child-grown" type="button" aria-haspopup="dialog">어른 설정</button>
  </div>
 </dialog>
 <dialog id="world-drawer" aria-labelledby="world-drawer-title">
- <div class="drawer-head"><h2 id="world-drawer-title" tabindex="-1">어른 설정</h2><form method="dialog"><button type="submit" aria-label="어른 설정 닫기">×</button></form></div>
- <section class="adult-group" aria-labelledby="adult-nav-title"><h3 id="adult-nav-title">학습과 도감</h3><nav aria-label="놀이 메뉴"><button id="play-tab" type="button" aria-pressed="true">한알이랑 놀기</button><button id="stage-tab" type="button" aria-pressed="false">단계 고르기</button><button id="dex-tab" type="button" aria-pressed="false">글자 도감</button><button id="words-tab" type="button" aria-pressed="false">단어 도감</button></nav></section>
- <section class="adult-group" aria-labelledby="adult-sound-title"><h3 id="adult-sound-title">소리</h3><div class="adult-sound">
+ <header class="drawer-head adult-book-head">
+  <div><span class="adult-book-kicker">한알의 숲 · 도움책</span><h2 id="world-drawer-title" tabindex="-1">어른 설정</h2></div>
+  <form method="dialog"><button type="submit" aria-label="어른 설정 닫기">닫기</button></form>
+ </header>
+ <div class="adult-book-pages">
+ <details class="adult-group adult-fold adult-learning" name="adult-pages">
+  <summary><i class="adult-spot" aria-hidden="true"></i><span><strong>학습과 도감</strong><small>단계와 읽기 자료</small></span><i class="adult-fold-arrow" aria-hidden="true"></i></summary>
+  <div class="adult-fold-body"><nav aria-label="놀이 메뉴"><button id="play-tab" type="button" aria-pressed="true">한알이랑 놀기</button><button id="stage-tab" type="button" aria-pressed="false">단계 고르기</button><button id="dex-tab" type="button" aria-pressed="false">글자 도감</button><button id="words-tab" type="button" aria-pressed="false">단어 도감</button></nav></div>
+ </details>
+ <details class="adult-group adult-fold adult-audio" name="adult-pages">
+  <summary><i class="adult-spot" aria-hidden="true"></i><span><strong>소리</strong><small>읽어주기와 배경음악</small></span><i class="adult-fold-arrow" aria-hidden="true"></i></summary>
+  <div class="adult-fold-body"><div class="adult-sound">
  <button id="sound" class="ghost" type="button" aria-pressed="true" aria-label="읽어주는 소리 끄기">🔊</button><span class="adult-sound-label" aria-hidden="true">읽어주는 소리</span>
  <button id="hanal-bgm" class="ghost" type="button" aria-pressed="true" aria-label="배경음악 끄기">♪</button><span class="adult-sound-label" aria-hidden="true">배경음악</span>
- </div></section><section id="drawer-pet" class="adult-group" aria-labelledby="adult-pet-title"><h3 id="adult-pet-title">나의 친구</h3></section><section id="drawer-footer" class="adult-group" aria-labelledby="adult-data-title"><h3 id="adult-data-title">저장과 초기화</h3></section>
+ </div></div>
+ </details>
+ <details class="adult-group adult-fold adult-friend" name="adult-pages">
+  <summary><i class="adult-spot" aria-hidden="true"></i><span><strong>나의 친구</strong><small>사는 곳과 이름</small></span><i class="adult-fold-arrow" aria-hidden="true"></i></summary>
+  <div class="adult-fold-body" id="drawer-pet"></div>
+ </details>
+ <details class="adult-group adult-fold adult-storage" name="adult-pages">
+  <summary><i class="adult-spot" aria-hidden="true"></i><span><strong>저장과 초기화</strong><small>이 기기의 기록</small></span><i class="adult-fold-arrow" aria-hidden="true"></i></summary>
+  <div class="adult-fold-body" id="drawer-footer"></div>
+ </details>
+ </div>
 </dialog>
 
 <dialog id="child-name-dialog" aria-labelledby="child-name-title">
@@ -109,4 +128,4 @@
  </div>
  <ul id="diary-entries" class="book-pages"></ul>
 </dialog>
-<footer><p id="storage-note">이어하기는 이 브라우저에 저장돼요. 다른 기기와는 공유되지 않아요.</p><button id="reset" type="button" class="ghost">처음부터</button></footer></main><script src="./audio-clips.js?v=7" defer></script><script src="./curriculum-data.js?v=15" defer></script><script src="./curriculum-audio.js?v=8" defer></script><script src="./quiz-audio.js?v=11" defer></script><script src="./listening-audio.js?v=12" defer></script><script src="./course.js?v=12" defer></script><script src="./pet-art.js?v=13" defer></script><script src="./storybook-data.js?v=13" defer></script><script src="./storybook-audio.js?v=13" defer></script><script src="./trail-data.js?v=15" defer></script><script src="./story-routes.js?v=19" defer></script><script src="./story-route-audio.js?v=18" defer></script><script src="./trail-audio.js?v=14" defer></script><script src="./word-pictures-audio.js?v=15" defer></script><script src="./card-choice-audio.js?v=16" defer></script><script src="./sea-art.js?v=18" defer></script><script src="./bgm.js?v=1" defer></script><script src="./sentence-choice-audio.js?v=1" defer></script><script src="./app.js?v=26" defer></script></body></html>
+<footer><p id="storage-note">이어하기는 이 브라우저에 저장돼요. 다른 기기와는 공유되지 않아요.</p><button id="reset" type="button" class="ghost">처음부터</button></footer></main><script src="./audio-clips.js?v=7" defer></script><script src="./curriculum-data.js?v=15" defer></script><script src="./curriculum-audio.js?v=8" defer></script><script src="./quiz-audio.js?v=11" defer></script><script src="./listening-audio.js?v=12" defer></script><script src="./course.js?v=13" defer></script><script src="./watercolor-pet.js?v=1" defer></script><script src="./storybook-data.js?v=13" defer></script><script src="./storybook-audio.js?v=13" defer></script><script src="./trail-data.js?v=15" defer></script><script src="./story-routes.js?v=20" defer></script><script src="./story-route-audio.js?v=18" defer></script><script src="./trail-audio.js?v=14" defer></script><script src="./word-pictures-audio.js?v=15" defer></script><script src="./card-choice-audio.js?v=16" defer></script><script src="./bgm.js?v=1" defer></script><script src="./sentence-choice-audio.js?v=1" defer></script><script src="./short-quiz-audio.js?v=1" defer></script><script src="./app.js?v=27" defer></script></body></html>
