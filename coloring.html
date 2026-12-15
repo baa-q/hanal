@@ -98,11 +98,12 @@ header a{font-size:.73rem}
 @media(max-width:460px){#palette{grid-template-columns:repeat(6,minmax(0,1fr))}#picture svg,#picture canvas{max-height:calc(100svh - 269px)}}
 @media(max-height:590px) and (max-width:460px){main{padding-top:3px}.story{padding:1px 5px 0}#story-line{font-size:.81rem}.story-nav button{min-height:34px;height:34px}.swatch{min-height:32px}.swatch span{height:23px;width:23px}.tools button{min-height:33px}}
 @media print{main{min-height:0;width:auto}.workspace,.board{display:block;border:0;box-shadow:none}#picture canvas,#picture svg{width:100%!important;max-height:none}#raster-help{display:none!important}.story{text-align:center}}
+.book-top-tools{display:flex;align-items:center;gap:5px}#hanal-bgm{height:31px;min-width:34px;padding:0 5px;font-size:16px}#hanal-bgm[aria-pressed=false]{opacity:.77}
 </style>
 </head>
 <body>
 <main>
-<header><div><p class="kicker">한알 놀이방</p><h1>한알 색칠동화책</h1></div><a href="./">‹ 한알로 돌아가기</a></header>
+<header><div><p class="kicker">한알 놀이방</p><h1>한알 색칠동화책</h1></div><div class="book-top-tools"><a href="./">‹ 한알로 돌아가기</a><button id="hanal-bgm" type="button" aria-pressed="true" aria-label="배경음악 끄기">♪</button></div></header>
 <nav class="rail sr-only" id="pages" aria-label="색칠 그림 고르기"></nav>
 <div class="workspace">
 <section class="board" aria-label="잃어버린 별 동화">
@@ -413,5 +414,6 @@ $('save').onclick=async()=>{
 draw();
 })();
 </script>
+<script src="./bgm.js?v=1" defer></script>
 </body>
 </html>

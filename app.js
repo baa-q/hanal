@@ -85,6 +85,7 @@ const player=new Audio();
 player.preload='auto';
 function stopSound(){
  player.pause();
+ window.HanalBgm?.narration(false);
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
@@ -94,20 +95,23 @@ function speak(t, announce=false, more=[]){
  const request=++audioRequest;stopSound();player.onended=null;
  const queue=[t,...more];
  function part(){
-  if(request!==audioRequest||state.muted||!queue.length)return false;
+  if(request!==audioRequest)return false;
+  if(state.muted||!queue.length){window.HanalBgm?.narration(false);return false;}
   const next=queue.shift(),clip=audioClip(next);
-  const failure=()=>{if(request===audioRequest&&announce&&!done)$('feedback').textContent='소리가 나지 않으면 다시 듣기를 눌러주세요.';};
+  const failure=()=>{if(request!==audioRequest)return;window.HanalBgm?.narration(false);if(announce&&!done)$('feedback').textContent='소리가 나지 않으면 다시 듣기를 눌러주세요.';};
   if(clip){
    player.src='data:audio/mpeg;base64,'+clip;
    player.onended=()=>{if(request===audioRequest)part();};
+   window.HanalBgm?.narration(true);
    player.play().catch(failure);return true;
   }
   const engine=window.speechSynthesis, voice=engine?.getVoices().find(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang));
-  if(!voice||!('SpeechSynthesisUtterance' in window)||next.startsWith('lesson:'))return false;
+  if(!voice||!('SpeechSynthesisUtterance' in window)||next.startsWith('lesson:')){window.HanalBgm?.narration(false);return false;}
   const spoken=next.replace(/^(library|sentence|quiz:text|quiz:beat):/,'');
   const u=new SpeechSynthesisUtterance(spoken);u.lang='ko-KR';u.voice=voice;u.rate=.82;
   u.onend=()=>{if(request===audioRequest)part();};u.onerror=failure;
-  engine.speak(u);return true;
+  window.HanalBgm?.narration(true);
+  try{engine.speak(u);}catch{failure();return false;}return true;
  }
  return part();
 }
