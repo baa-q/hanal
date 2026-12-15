@@ -88,3 +88,7 @@ body[data-egg="true"] .scene-art::after{content:"";position:absolute;inset:-8% -
  .child-object{width:clamp(248px,55vw,425px);height:clamp(155px,22svh,245px)}
  .child-place strong{font-size:clamp(22px,4vw,32px)}
 }
+#play .listen-alternate,#word-quiz .listen-alternate{min-height:44px;padding:6px 12px;margin-inline-start:4px;color:#3b2b1b}
+:is(#choices,#word-quiz-choices) button:disabled{opacity:.58;cursor:default;filter:saturate(.7)}
+.word-learned{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700;color:#3f523b}
+.word-learned input{width:19px;height:19px;accent-color:#49653e}
