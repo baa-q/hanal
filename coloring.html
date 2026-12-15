@@ -152,6 +152,8 @@ header a.story-icon{width:60px;height:51px;box-shadow:none;border:0;background:u
 }
 #color-read-again[data-reading]::before{filter:drop-shadow(0 0 4px #ebb949);transform:rotate(-9deg)}
 #color-read-again:active{transform:scale(.96)}
+/* Preserve the small top-right paint targets under the listening control on short phones. */
+@media(max-width:360px){#picture{margin-top:max(57px,calc(env(safe-area-inset-top) + 50px))}}
 </style>
 <link rel="stylesheet" href="./color-tray.css?v=2"><link rel="stylesheet" href="./hanal-type.css?v=2"><link rel="stylesheet" href="./hanal-touch.css?v=1"><script defer src="./hanal-touch.js?v=1"></script></head>
 <body>
@@ -215,7 +217,7 @@ header a.story-icon{width:60px;height:51px;box-shadow:none;border:0;background:u
 <script src="./coloring-art-v2.js?v=2"></script>
 <script src="./coloring-art-white.js?v=1"></script>
 <script src="./coloring-art-smooth.js?v=1"></script>
-<script src="./coloring-art-handink.js?v=2"></script>
+<script src="./coloring-art-handink.js?v=3"></script>
 <script>
 (() => {
 'use strict';
