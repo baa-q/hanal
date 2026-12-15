@@ -227,6 +227,7 @@ function garden(){
  }
  $('habitat').dataset.habitat=view.sea?'sea':'island';
  document.body.dataset.world=view.sea?'sea':'island';
+ document.body.dataset.egg=String(!view.sea&&!view.preview&&!view.species&&view.stage===0);
  $('pet-name').textContent=pet?petName(view.species)+' · '+pet.name:view.preview?'연습 친구':view.sea?'바닷속 신비한 알':'나의 작은 알';
  renderPetControls(view);
  if(tab==='play'&&quiz)$('step').textContent=(mode==='chapter'||mode==='trail'?'연습 · ':'')+quiz.step+' · '+petSpeaker();
@@ -704,7 +705,8 @@ function queueAutoNext(button,stillCurrent){
  autoNextTimer=setInterval(tick,80);tick();
 }
 let done=false, stamp=null, startedAudio=false;
-function showMission(q){cancelAutoNext();quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course,early:state.early.position,trail:state.early.trail?.position,cycle:state.early.trail?.cycle};done=false;assembled=[];clearPetWork();
+function showMission(q){cancelAutoNext();quiz=q;
+ document.body.classList.toggle('short-listening',!!q.dots);stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course,early:state.early.position,trail:state.early.trail?.position,cycle:state.early.trail?.cycle};done=false;assembled=[];clearPetWork();
  $('step').textContent=(mode==='chapter'||mode==='trail'?'연습 · ':'')+q.step+' · '+petSpeaker();$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
  fillLessonCard(q);
  $('route-focus').hidden=!q.routeFocus;
@@ -712,7 +714,7 @@ function showMission(q){cancelAutoNext();quiz=q;stamp={epoch:state.epoch,at:stat
  $('hint-audio').hidden=!q.hint||Boolean(q.check&&!state.early.tries[attemptKey(q)]);
  $('feedback').textContent='';$('continue').hidden=true;$('continue').textContent='다음 놀이 →';
  $('choices').classList.toggle('dot-choices',Boolean(q.dots));
- $('listen').textContent=startedAudio?'↻ 문제 다시 듣기':'🔊 시작하며 문제 듣기';
+ $('listen').textContent=startedAudio?'다시 듣기':'들어 보기';
  $('choices').replaceChildren(...q.opts.map(value=>{const b=document.createElement('button');b.type='button';
   if(q.dots){
    const n=['한 번','두 번','세 번','네 번'].indexOf(value)+1;
@@ -856,7 +858,7 @@ function playQuestion(showMuted=false){
  if(state.muted){if(showMuted)$('feedback').textContent='소리가 꺼져 있어요. 위에서 소리를 켜주세요.';return;}
  const narration=quiz.narration;
  if(!speak(audioClip(narration)?narration:quiz.prompt,true,quiz.tail||[]))return;
- startedAudio=true;$('listen').textContent='↻ 문제 다시 듣기';
+ startedAudio=true;$('listen').textContent='다시 듣기';
 }
 $('listen').onclick=()=>playQuestion(true);
 $('hint-audio').onclick=()=>{if(quiz.hint)speak(quiz.hint);};
@@ -1126,7 +1128,21 @@ if(state.early.open&&state.early.trail){
 const drawer=$('world-drawer');
 $('drawer-pet').append(document.querySelector('.pet-caption'),$('pet-growth'),document.querySelector('.pet-controls'),$('pet-name-form'),$('pet-name-status'));
 $('drawer-footer').append(document.querySelector('main footer'));
-$('world-menu').addEventListener('click',()=>{if(!drawer.open) drawer.showModal();});
-drawer.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('button'))drawer.close();});
-drawer.addEventListener('close',()=>{delete drawer.dataset.naming;$('pet-name-form').hidden=true;});
+const childHome=$('child-home');
+function showChildHome(){
+ if(childHome.open)return;
+ audioRequest++;stopSound();
+ childHome.showModal();$('child-home-title').focus({preventScroll:true});
+}
+$('world-menu').addEventListener('click',showChildHome);
+$('child-play').addEventListener('click',()=>{
+ childHome.close();
+ if(tab==='play'){playQuestion();return;}
+ if(state.course>=HangulCourse.total&&state.at>=8){startTrail(Boolean(state.early.open&&state.early.trail));return;}
+ resumeStory();
+});
+$('child-book').addEventListener('click',()=>{childHome.close();if(tab!=='diary')openDiary(false);$('diary-title').focus();});
+$('child-grown').addEventListener('click',()=>{childHome.close();drawer.dataset.fromHome='yes';drawer.showModal();$('world-drawer-title').focus({preventScroll:true});});
+drawer.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('button')){delete drawer.dataset.fromHome;drawer.close();}});
+drawer.addEventListener('close',()=>{delete drawer.dataset.naming;$('pet-name-form').hidden=true;if(drawer.dataset.fromHome==='yes'){delete drawer.dataset.fromHome;showChildHome();}});
 drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)drawer.close();}});

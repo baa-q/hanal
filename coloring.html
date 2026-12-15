@@ -61,6 +61,9 @@ main[data-habitat=land] #picture{background:radial-gradient(ellipse at 50% 30%,#
 #raster-help[open]{background:var(--light);border-radius:11px;box-shadow:0 4px 12px #68472443;padding:5px}
 #art-version:not([hidden]){display:block;min-height:40px;margin:4px 0 2px auto;padding:0 9px;border:1px solid #e1c69b;border-radius:8px;background:#fff8e4;font-size:.78rem}
 #raster-help[open] #raster-keys:not([hidden]){display:flex}
+#raster-backgrounds:not([hidden]){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;padding-top:5px}
+#raster-backgrounds strong{width:100%;font-size:.7rem;color:var(--muted)}
+#raster-backgrounds button{min-height:36px;min-width:42px;padding:0 6px;color:#4d472c;border-radius:7px;border:1px solid #d7c9a8;background:#fbefd2;font-size:.76rem}
 #raster-help:not([open]) #raster-keys{display:none!important}
 #raster-keys:not([hidden]){display:flex;gap:4px;align-items:center;justify-content:center;margin-top:5px;flex-wrap:wrap}
 #raster-keys button{background:#fff8e4;border:1px solid #e1c69b;border-radius:8px;min-height:36px;padding:0 8px;font-size:.76rem}
@@ -84,6 +87,7 @@ dialog .tools button[value=reset]{background:#725134;color:white}
 <div class="story"><strong>잃어버린 별</strong><p id="story-line" aria-live="polite"></p></div>
 <details id="raster-help" hidden><summary>그림 메뉴</summary>
 <button id="art-version" type="button" hidden>이전 그림 보기</button>
+<div id="raster-backgrounds" aria-label="배경 색칠 바로가기" hidden></div>
 <div id="raster-keys" aria-label="그림의 색칠 칸 선택" hidden>
 <button type="button" id="raster-prev" aria-label="이전 색칠 칸">‹</button>
 <span id="raster-selection" aria-live="polite"></span>
@@ -101,7 +105,7 @@ dialog .tools button[value=reset]{background:#725134;color:white}
 </main>
 <dialog id="confirm-clear"><p>이 그림을 처음부터 다시 칠할까요?</p><form method="dialog" class="tools"><button value="keep" autofocus>그대로 두기</button><button value="reset">지우기</button></form></dialog>
 <script src="./coloring-art.js?v=2"></script>
-<script src="./coloring-art-v2.js?v=1"></script>
+<script src="./coloring-art-v2.js?v=2"></script>
 <script>
 (() => {
 'use strict';
@@ -335,33 +339,38 @@ function renderRaster(highlight=false){
  }
  const scale=Math.min(W/r.w,H/r.h),w=Math.round(r.w*scale),h=Math.min(H,Math.round(r.h*scale*(r.legacy?1.2:1)));
  const dx=Math.floor((W-w)/2),dy=Math.round((H-h)*.45);
- const below=H-dy-h;
- const pad=(space)=>r.legacy?1:Math.min(60,Math.max(1,Math.round(space*r.h/h)));
- const topBand=pad(dy),bottomBand=pad(below);
- displayPlan={W,H,dx,dy,w,h,below,topBand,bottomBand};
+ const xaxis=artAxis(W,dx,w,r.w,r.legacy),yaxis=artAxis(H,dy,h,r.h,r.legacy);
+ displayPlan={W,H,xaxis,yaxis};
  const c=canvas.getContext('2d');c.clearRect(0,0,W,H);
- // Reflect nearby paper grain to the portrait canvas edges instead of stretching a single row.
- if(dx>0){
-  c.drawImage(displaySource,0,0,1,r.h,0,dy,dx,h);
-  c.drawImage(displaySource,r.w-1,0,1,r.h,dx+w,dy,W-dx-w,h);
+ // Reflect nearby texture in both axes. Do not crop the original drawing.
+ for(const x of xaxis)for(const y of yaxis){
+  c.save();c.translate(x.dest+(x.flip?x.length:0),y.dest+(y.flip?y.length:0));
+  c.scale(x.flip?-1:1,y.flip?-1:1);
+  c.drawImage(displaySource,x.source,y.source,x.band,y.band,0,0,x.length,y.length);
+  c.restore();
  }
- if(dy>0){
-  c.save();c.translate(0,dy);c.scale(1,-1);c.drawImage(displaySource,0,0,r.w,topBand,0,0,W,dy);c.restore();
- }
- if(below>0){
-  c.save();c.translate(0,H);c.scale(1,-1);c.drawImage(displaySource,0,r.h-bottomBand,r.w,bottomBand,0,0,W,below);c.restore();
- }
- c.drawImage(displaySource,0,0,r.w,r.h,dx,dy,w,h);
+}
+function artAxis(total,start,length,source,legacy){
+ const tail=total-start-length;
+ const band=space=>legacy?1:Math.min(45,Math.max(1,Math.round(space*source/length)));
+ const out=[];
+ if(start>0)out.push({dest:0,length:start,source:0,band:band(start),flip:true});
+ out.push({dest:start,length,source:0,band:source,flip:false});
+ if(tail>0){const b=band(tail);out.push({dest:start+length,length:tail,source:source-b,band:b,flip:true});}
+ return out;
+}
+function sourceAt(axis,p,maximum){
+ const a=axis.find(s=>p>=s.dest&&p<s.dest+s.length)||axis[axis.length-1];
+ const t=Math.max(0,Math.min(.999999,(p-a.dest)/a.length));
+ return Math.max(0,Math.min(maximum-1,a.source+Math.floor((a.flip?1-t:t)*a.band)));
 }
 function hitRaster(r,event,canvas){
  const plan=displayPlan;if(!plan)return 0;
  const rect=canvas.getBoundingClientRect();
+ if(rect.width<1||rect.height<1)return 0;
  const px=(event.clientX-rect.left)/rect.width*plan.W,py=(event.clientY-rect.top)/rect.height*plan.H;
- const x=Math.max(0,Math.min(r.w-1,Math.floor((px-plan.dx)*r.w/plan.w)));
- let sourceY=(py-plan.dy)*r.h/plan.h;
- if(py<plan.dy)sourceY=(plan.dy-py)/plan.dy*plan.topBand;
- else if(py>=plan.dy+plan.h&&plan.below>0)sourceY=r.h-1-(py-plan.dy-plan.h)/plan.below*plan.bottomBand;
- const y=Math.max(0,Math.min(r.h-1,Math.floor(sourceY)));
+ if(px<0||px>=plan.W||py<0||py>=plan.H)return 0;
+ const x=sourceAt(plan.xaxis,px,r.w),y=sourceAt(plan.yaxis,py,r.h);
  const actionable=id=>r.broad.has(id)?id:r.grouped.get(id)||0;
  let id=actionable(r.ids[y*r.w+x]);if(id)return id;
  // Ink around a nearby big target is forgiving at a child's fingertip.
@@ -385,10 +394,29 @@ function showRaster(scene,r){
  version.hidden=!(hasNewArtwork&&oldArtwork.length);
  version.textContent=wantLegacy?'새 그림 보기':'이전 그림 보기';
  version.title=wantLegacy?'새 그림에 따로 저장된 색칠을 열어요.':'전에 했던 색칠을 그대로 열어요.';
+ function fillAt(e){const id=hitRaster(r,e,canvas);if(id)selectAndPaint(id);}
+ let down=null,handled=null;
+ function startTap(e,id){down={x:e.clientX,y:e.clientY,id,at:performance.now()};}
+ function endTap(e,id){
+  if(!down||down.id!==id)return;
+  const first=down;down=null;
+  if(Math.hypot(e.clientX-first.x,e.clientY-first.y)>17||performance.now()-first.at>900)return;
+  handled={x:e.clientX,y:e.clientY,at:performance.now()};
+  fillAt(e);
+ }
+ if('PointerEvent' in window){
+  canvas.addEventListener('pointerdown',e=>{if(e.isPrimary&&(e.pointerType==='touch'||e.pointerType==='pen'))startTap(e,e.pointerId);});
+  canvas.addEventListener('pointerup',e=>{if(e.isPrimary)endTap(e,e.pointerId);});
+  canvas.addEventListener('pointercancel',()=>{down=null;});
+ }else{
+  canvas.addEventListener('touchstart',e=>{if(e.touches.length===1){const t=e.changedTouches[0];startTap(t,t.identifier);}},{passive:true});
+  canvas.addEventListener('touchend',e=>{const t=Array.from(e.changedTouches).find(t=>t.identifier===down?.id);if(t)endTap(t,t.identifier);},{passive:true});
+  canvas.addEventListener('touchcancel',()=>{down=null;},{passive:true});
+ }
  canvas.addEventListener('click',e=>{
-  const id=hitRaster(r,e,canvas);if(!id)return;
-  selectedIndices[cursorKey()]=r.regionIds.indexOf(id);
-  updateRegionControls();paintPart('m'+id,regionName(id));renderRaster();
+  if(handled&&performance.now()-handled.at<650&&Math.hypot(e.clientX-handled.x,e.clientY-handled.y)<24)return;
+  if(e.detail===0&&e.clientX===0&&e.clientY===0){applySelected();return;}
+  fillAt(e);
  });
  canvas.addEventListener('keydown',e=>{
   const sign=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;
@@ -397,10 +425,30 @@ function showRaster(scene,r){
  });
  canvas.addEventListener('blur',()=>renderRaster());
  $('picture').replaceChildren(canvas);$('raster-keys').hidden=false;
- updateRegionControls();renderRaster();
+ renderBackgroundShortcuts(r);updateRegionControls();renderRaster();
+}
+function selectAndPaint(id){
+ if(!activeRaster?.broad.has(id))return;
+ const menu=$('raster-help');
+ if(menu.open)menu.open=false;
+ selectedIndices[cursorKey()]=activeRaster.regionIds.indexOf(id);
+ updateRegionControls();paintPart('m'+id,regionName(id));
+}
+function renderBackgroundShortcuts(r){
+ const host=$('raster-backgrounds');
+ const items=r.regionIds.filter(id=>/바닷물|연못|모래|하늘|풀밭|땅|나무|바위|숲|구름|언덕/.test(regionName(id)));
+ host.replaceChildren();host.hidden=!items.length;
+ if(!items.length)return;
+ const label=document.createElement('strong');label.textContent='고른 색으로 배경 칠하기';host.append(label);
+ for(const id of items){
+  const b=document.createElement('button');
+  b.type='button';b.textContent=regionName(id);
+  b.addEventListener('click',()=>selectAndPaint(id));
+  host.append(b);
+ }
 }
 function applySelected(){
- const id=regionAtCursor();if(id)paintPart('m'+id,regionName(id));
+ const id=regionAtCursor();if(id)selectAndPaint(id);
 }
 $('art-version').onclick=()=>{
  if(!hasNewArtwork||!oldArtwork.length)return;
@@ -448,7 +496,8 @@ function draw(){
  });
 }
 function paintPart(k,name,el){
- const f=context(),old=f[k]||'#ffffff'; if(old===color)return;
+ const f=context(),old=f[k]||'#ffffff';
+ if(old===color){if(activeRaster)renderRaster();status(name+'은 이미 그 색이에요.');return;}
  (undo[contextKey()]??=[]).push({...f});
  if(color==='#ffffff')delete f[k]; else f[k]=color;
  if(el)el.setAttribute('fill',color);else renderRaster();
