@@ -59,7 +59,7 @@ main[data-habitat=land] #picture{background:radial-gradient(ellipse at 50% 30%,#
 #raster-help{position:absolute;z-index:3;top:56px;right:12px;max-width:calc(100% - 24px);text-align:right}
 #raster-help summary{display:list-item;cursor:pointer;color:#664d33;background:#fff3d8db;border-radius:11px;font-size:.69rem;padding:7px}
 #raster-help[open]{background:var(--light);border-radius:11px;box-shadow:0 4px 12px #68472443;padding:5px}
-#art-version:not([hidden]){display:block;min-height:40px;margin:4px 0 2px auto;padding:0 9px;border:1px solid #e1c69b;border-radius:8px;background:#fff8e4;font-size:.78rem}
+#art-version:not([hidden]),#legacy-version:not([hidden]){display:block;min-height:40px;margin:4px 0 2px auto;padding:0 9px;border:1px solid #e1c69b;border-radius:8px;background:#fff8e4;font-size:.78rem}
 #raster-help[open] #raster-keys:not([hidden]){display:flex}
 #raster-backgrounds:not([hidden]){display:flex;flex-wrap:wrap;justify-content:flex-end;gap:3px;padding-top:5px}
 #raster-backgrounds strong{width:100%;font-size:.7rem;color:var(--muted)}
@@ -75,6 +75,8 @@ dialog .tools button[value=reset]{background:#725134;color:white}
 @media(max-width:335px){.panel{padding-inline:4px}.swatch span{height:21px}.story-nav{min-height:34px}.story-nav button{min-height:34px}.story{padding-inline:9px}}
 @media(min-width:720px){main{box-shadow:0 0 35px #865b4d45}}
 @media print{main{height:auto;min-height:0;width:auto}.board{display:block}#picture{height:75vh}#picture canvas{mix-blend-mode:normal}#picture::before,#picture::after,header,.rail,.panel,footer,dialog,.story-nav,#raster-help{display:none!important}.story{background:white}}
+main[data-edition="white"] #picture{background:#fff}
+main[data-edition="white"] #picture::before,main[data-edition="white"] #picture::after{display:none}
 </style>
 </head>
 <body>
@@ -86,7 +88,8 @@ dialog .tools button[value=reset]{background:#725134;color:white}
 <div id="picture" aria-label="색칠 그림"></div>
 <div class="story"><strong>잃어버린 별</strong><p id="story-line" aria-live="polite"></p></div>
 <details id="raster-help" hidden><summary>그림 메뉴</summary>
-<button id="art-version" type="button" hidden>이전 그림 보기</button>
+<button id="art-version" type="button" hidden>이전에 색칠한 그림</button>
+<button id="legacy-version" type="button" class="extra-edition" hidden>더 오래된 색칠 보기</button>
 <div id="raster-backgrounds" aria-label="배경 색칠 바로가기" hidden></div>
 <div id="raster-keys" aria-label="그림의 색칠 칸 선택" hidden>
 <button type="button" id="raster-prev" aria-label="이전 색칠 칸">‹</button>
@@ -106,6 +109,7 @@ dialog .tools button[value=reset]{background:#725134;color:white}
 <dialog id="confirm-clear"><p>이 그림을 처음부터 다시 칠할까요?</p><form method="dialog" class="tools"><button value="keep" autofocus>그대로 두기</button><button value="reset">지우기</button></form></dialog>
 <script src="./coloring-art.js?v=2"></script>
 <script src="./coloring-art-v2.js?v=2"></script>
+<script src="./coloring-art-white.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -190,21 +194,24 @@ const story=[
 let current=0, color=colors[0][1], data={}; const undo=Object.create(null);
 const oldArtwork=Array.isArray(globalThis.HanalColoringArt)?globalThis.HanalColoringArt:[];
 const newArtwork=Array.isArray(globalThis.HanalColoringArtV2)?globalThis.HanalColoringArtV2:[];
-const hasNewArtwork=newArtwork.some(item=>item?.ink&&item?.mask);
-let wantLegacy=!hasNewArtwork;
+const whiteArtwork=Array.isArray(globalThis.HanalColoringArtWhite)?globalThis.HanalColoringArtWhite:[];
+const editions={white:whiteArtwork,pastel:newArtwork,old:oldArtwork};
+const initialEdition=whiteArtwork.length?'white':newArtwork.length?'pastel':'old';
+let edition=initialEdition;
 const rasterCache=new Map(),selectedIndices=Object.create(null);
 let activeRaster=null,viewToken=0,pendingRaster=false;
-const contextKey=()=>activeRaster?(activeRaster.legacy?'raster:':'raster-v2:')+current:String(current);
+const contextKey=()=>activeRaster?({white:'raster-v3:',pastel:'raster-v2:',old:'raster:'}[activeRaster.edition])+current:String(current);
 const cursorKey=()=>contextKey();
 function imageFrom(source){
  return new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;
  });
 }
-function decodeArtwork(scene,legacy){
- const cacheKey=(legacy?'old:':'new:')+scene;
+function decodeArtwork(scene,edition){
+ const legacy=edition==='old',white=edition==='white';
+ const cacheKey=edition+':'+scene;
  if(rasterCache.has(cacheKey))return rasterCache.get(cacheKey);
- const asset=(legacy?oldArtwork:newArtwork)[scene];
+ const asset=editions[edition][scene];
  const loading=(async()=>{
   if(!asset?.ink||!asset?.mask)throw Error('art unavailable');
   const [inkImage,maskImage]=await Promise.all([imageFrom(asset.ink),imageFrom(asset.mask)]);
@@ -273,7 +280,7 @@ function decodeArtwork(scene,legacy){
    }
    if(best)grouped.set(id,best);
   }
-  return {w,h,base,ids,bounds,regionIds,broad,grouped,names,legacy};
+  return {w,h,base,ids,bounds,regionIds,broad,grouped,names,legacy,edition,white};
  })().catch(()=>null);
  rasterCache.set(cacheKey,loading);return loading;
 }
@@ -309,6 +316,7 @@ function paintPixels(raster, target, f){
   // Existing pastel hues do not turn a new palette choice into a blended hue.
   const mix=Math.max(0,Math.min(1,(l-42)/(raster.legacy?190:108)))*(direct?1:.69);
   for(let k=0;k<3;k++){
+   if(raster.white){output[p+k]=Math.round(base[p+k]*(1-mix)+fill[k]*mix*base[p+k]/255);continue;}
    const tint=raster.legacy?base[p+k]*fill[k]/255:Math.min(1,(l+21)/255)*fill[k];
    output[p+k]=Math.round(base[p+k]*(1-mix)+tint*mix);
   }
@@ -325,7 +333,7 @@ function renderRaster(highlight=false){
  if(displaySource.width!==r.w||displaySource.height!==r.h){displaySource.width=r.w;displaySource.height=r.h;}
  const off=displaySource.getContext('2d'),frame=off.createImageData(r.w,r.h);
  paintPixels(r,frame,context());
- for(let i=0;i<frame.data.length;i+=4){
+ if(!r.white)for(let i=0;i<frame.data.length;i+=4){
   frame.data[i+1]=Math.round(frame.data[i+1]*.984);
   frame.data[i+2]=Math.round(frame.data[i+2]*.948);
  }
@@ -336,6 +344,16 @@ function renderRaster(highlight=false){
   for(let y=regionBox[1];y<=regionBox[3];y+=5){
    for(let x=regionBox[0];x<=regionBox[2];x+=5)if(r.ids[y*r.w+x]===id&&x%15<5&&y%15<5)off.fillRect(x,y,3,3);
   }
+ }
+ if(r.white){
+  const scale=Math.min(W/r.w,H/r.h),full=W/H<=1.04;
+  const w=full?W:Math.round(r.w*scale),h=full?H:Math.round(r.h*scale),dx=Math.floor((W-w)/2),dy=Math.floor((H-h)/2);
+  const xaxis=[{dest:dx,length:w,source:0,band:r.w,flip:false}],yaxis=[{dest:dy,length:h,source:0,band:r.h,flip:false}];
+  displayPlan={W,H,xaxis,yaxis,exact:{dx,dy,w,h}};
+  const c=canvas.getContext('2d');
+  c.fillStyle='#ffffff';c.fillRect(0,0,W,H);
+  c.drawImage(displaySource,dx,dy,w,h);
+  return;
  }
  const scale=Math.min(W/r.w,H/r.h),w=Math.round(r.w*scale),h=Math.min(H,Math.round(r.h*scale*(r.legacy?1.2:1)));
  const dx=Math.floor((W-w)/2),dy=Math.round((H-h)*.45);
@@ -369,6 +387,7 @@ function hitRaster(r,event,canvas){
  const rect=canvas.getBoundingClientRect();
  if(rect.width<1||rect.height<1)return 0;
  const px=(event.clientX-rect.left)/rect.width*plan.W,py=(event.clientY-rect.top)/rect.height*plan.H;
+ if(plan.exact){const {dx,dy,w,h}=plan.exact;if(px<dx||py<dy||px>=dx+w||py>=dy+h)return 0;}
  if(px<0||px>=plan.W||py<0||py>=plan.H)return 0;
  const x=sourceAt(plan.xaxis,px,r.w),y=sourceAt(plan.yaxis,py,r.h);
  const actionable=id=>r.broad.has(id)?id:r.grouped.get(id)||0;
@@ -391,9 +410,10 @@ function showRaster(scene,r){
  canvas.setAttribute('aria-label',scene[0]+' 색칠 그림. 화살표로 칸 선택, 엔터로 색칠.');
  $('raster-help').hidden=false;
  const version=$('art-version');
- version.hidden=!(hasNewArtwork&&oldArtwork.length);
- version.textContent=wantLegacy?'새 그림 보기':'이전 그림 보기';
- version.title=wantLegacy?'새 그림에 따로 저장된 색칠을 열어요.':'전에 했던 색칠을 그대로 열어요.';
+ version.hidden=!(whiteArtwork.length&&newArtwork.length||newArtwork.length&&oldArtwork.length);
+ version.textContent=r.edition===initialEdition?'이전에 색칠한 그림':'흰 바탕 색칠책으로';
+ version.title=r.edition===initialEdition?'전에 했던 색칠을 그대로 열어요.':'새 흰 바탕 그림으로 돌아가요.';
+ $('legacy-version').hidden=!(oldArtwork.length&&r.edition==='pastel'&&whiteArtwork.length);
  function fillAt(e){const id=hitRaster(r,e,canvas);if(id)selectAndPaint(id);}
  let down=null,handled=null;
  function startTap(e,id){down={x:e.clientX,y:e.clientY,id,at:performance.now()};}
@@ -451,10 +471,11 @@ function applySelected(){
  const id=regionAtCursor();if(id)selectAndPaint(id);
 }
 $('art-version').onclick=()=>{
- if(!hasNewArtwork||!oldArtwork.length)return;
- wantLegacy=!wantLegacy;draw();
- status(wantLegacy?'이전 그림을 열어요. 색칠한 내용은 남아 있어요.':'새 그림을 열어요.');
+ edition=edition===initialEdition?(initialEdition==='white'&&newArtwork.length?'pastel':'old'):initialEdition;
+ draw();
+ status(edition===initialEdition?'흰 바탕 색칠책을 열어요.':'이전에 색칠했던 그림을 열어요.');
 };
+$('legacy-version').onclick=()=>{if(oldArtwork.length){edition='old';draw();status('더 오래된 색칠을 열어요.');}};
 $('raster-prev').onclick=()=>moveRegion(-1);
 $('raster-next').onclick=()=>moveRegion(1);
 $('raster-paint').onclick=applySelected;
@@ -482,16 +503,18 @@ function draw(){
  $('pages').querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)));
  $('picture').setAttribute('aria-label',scene[0]+' 색칠 그림');$('raster-keys').hidden=true;
  $('raster-help').hidden=true;$('raster-help').open=false;
- const page=current,legacy=wantLegacy;
- pendingRaster=!!(legacy?oldArtwork[page]:(newArtwork[page]||oldArtwork[page]));
+ const page=current,version=edition;
+ document.querySelector('main').dataset.edition=version;
+ pendingRaster=!!(editions[version][page]||newArtwork[page]||oldArtwork[page]);
  if(!pendingRaster){showFallback(scene);bump();return;}
  $('picture').setAttribute('aria-busy','true');$('picture').textContent='그림을 불러오는 중이에요.';
  bump();
- decodeArtwork(page,legacy).then(async r=>{
-  if(!r&&!legacy&&oldArtwork[page])r=await decodeArtwork(page,true);
+ decodeArtwork(page,version).then(async r=>{
+  if(!r&&version==='white'&&newArtwork[page])r=await decodeArtwork(page,'pastel');
+  if(!r&&version!=='old'&&oldArtwork[page])r=await decodeArtwork(page,'old');
   if(token!==viewToken)return;
   pendingRaster=false;$('picture').removeAttribute('aria-busy');
-  if(r)showRaster(scene,r);else showFallback(scene);
+  if(r){document.querySelector('main').dataset.edition=r.edition;showRaster(scene,r);}else showFallback(scene);
   bump();
  });
 }
