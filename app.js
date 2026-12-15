@@ -24,23 +24,25 @@ const vowels=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟ�
 const voices='아 야 어 여 오 요 우 유 으 이 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
 const sounds=[...names,...voices], all=[...cons,...vowels], label=c=>sounds[all.indexOf(c)];
 const words=[['바나나','🍌'],['나비','🦋'],['나무','🌳'],['바다','🌊'],['고구마','🍠']];
-const newEarly=()=>({version:2,position:0,trail:null,open:false,recent:[],checks:{},tries:{}});
+const newEarly=()=>({version:3,position:0,main:null,history:[],trail:null,open:false,recent:[],checks:{},tries:{}});
 const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,course:0,marks:{},vocab:{},diary:[],muted:false,species:null,growth:null,habitat:'island',seaSpecies:null,seaStart:0,islandChoice:null,seaChoice:null,petNames:{},early:newEarly()});
-const validPack=id=>Object.hasOwn(routes.packs,id);
+const validNew=id=>Object.hasOwn(routes.newPacks,id);
+const validPack=id=>validNew(id)||Object.hasOwn(routes.packs,id);
 function loadEarly(raw,at){
  const base=newEarly();
- if(!raw||typeof raw!=='object')return {...base,version:at===0?2:0};
+ if(!raw||typeof raw!=='object')return {...base,version:at===0?3:0};
  const cleanTrail=validPack(raw.trail?.pack)&&typeof raw.trail?.cycle==='string'&&Number.isInteger(raw.trail?.position)&&raw.trail.position>=0 ?
-  {pack:raw.trail.pack,cycle:raw.trail.cycle.slice(0,60),position:raw.trail.position,rev:raw.trail.rev===2?2:1}:null;
+  {pack:raw.trail.pack,cycle:raw.trail.cycle.slice(0,60),position:raw.trail.position,rev:validNew(raw.trail.pack)?3:(raw.trail.rev===2?2:1)}:null;
  const checks={};
- for(const id of Object.keys(routes.packs)){
+ for(const id of [...Object.keys(routes.packs),...Object.keys(routes.newPacks)]){
   const check=raw.checks?.[id];
   if(check&&/^\d{4}-\d{2}-\d{2}$/.test(check.day))checks[id]=check;
  }
  const tries=Object.fromEntries(Object.entries(raw.tries||{}).filter(([key,value])=>key.length<130&&(value==='alone'||value==='retry')).slice(-100));
- return {version:[1,2].includes(raw.version)?raw.version:0,position:Number.isInteger(raw.position)&&raw.position>=0?raw.position:0,
+ return {version:at===0&&!raw.position?3:([1,2,3].includes(raw.version)?raw.version:0),main:validNew(raw.main)?raw.main:null,
+  history:Array.isArray(raw.history)?[...new Set(raw.history.filter(validNew))].slice(-Object.keys(routes.newPacks).length):[],position:Number.isInteger(raw.position)&&raw.position>=0?raw.position:0,
   trail:cleanTrail,open:!!cleanTrail&&raw.open===true,checks,tries,
-  recent:Array.isArray(raw.recent)?[...new Set(raw.recent.filter(validPack))].slice(-5):[]};
+  recent:Array.isArray(raw.recent)?[...new Set(raw.recent.filter(validPack))].slice(-Object.keys(routes.newPacks).length):[]};
 }
 let canSave=true;
 function load(){
@@ -86,7 +88,7 @@ function stopSound(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
-const audioClip=k=>globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+const audioClip=k=>globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 function speak(t, announce=false, more=[]){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;
@@ -358,16 +360,22 @@ function combineQuestion(pair,consonants=introCons,shapes=introVowels){
 }
 const giftIntros=["나한테 선물 줄래? 내가 말하는 글자 카드를 차례대로 눌러 줘.","이번엔 어떤 선물일까? 내가 부르는 글자를 차례대로 찾아 줘.","우리 같이 단어를 만들어 볼까? 들리는 글자부터 하나씩 눌러 줘.","내가 말하는 선물을 만들어 줘! 잘 듣고 글자 카드를 차례대로 골라 봐."];
 function wordMission(w,turn){
- const icon=routes.legacy[w]?.icon||HangulCourse.symbol(w),cards=[...w],variant=turn%giftIntros.length;
+ const icon=routes.extra[w]?.icon||routes.legacy[w]?.icon||HangulCourse.symbol(w),cards=[...w],variant=turn%giftIntros.length;
  const distractors=shuffled(HangulCourse.open.flatMap(x=>[...x]).filter(x=>!cards.includes(x)));
  return {id:w,title:'펫에게 선물해요',prompt:giftIntros[variant],picture:icon,
   narration:'lesson:gift-extended:'+variant,tail:beats(w),
   opts:shuffled([...new Set(cards),...new Set(distractors.slice(0,1))]),seq:cards,word:w,gift:true,step:'04 · 단어 놀이'};
 }
-const routeKeys=Object.keys(routes.packs);
-function mainPack(){return seededShuffle(routeKeys,'route:main')[0];}
+const oldRouteKeys=Object.keys(routes.packs),routeKeys=Object.keys(routes.newPacks);
+function assignMain(s){
+ if(s.early.version!==3||s.early.main)return false;
+ const {id,history}=routes.draw(routeKeys,s.early.history,shuffled);
+ s.early.main=id;s.early.history=history;
+ return true;
+}
+function mainPack(){return state.early.version===3?(state.early.main||routeKeys[0]):seededShuffle(oldRouteKeys,'route:main')[0];}
 function routeItems(id,cycle,rev=2){
- return routes.lesson(routes.get(id,rev),(xs,part)=>seededShuffle(xs,'route:'+id+':'+cycle+':'+part));
+ return routes.lesson(routes.get(id,rev),(xs,part)=>seededShuffle(xs,'route:'+id+':'+cycle+':'+part),cycle!=='main');
 }
 function dayStamp(){
  const d=new Date();
@@ -378,7 +386,7 @@ function pendingReview(){
  return Object.keys(state.early.checks).filter(k=>state.early.checks[k].day<TODAY&&!state.early.checks[k].reviewed)
    .sort((a,b)=>state.early.checks[b].day.localeCompare(state.early.checks[a].day))[0]||null;
 }
-const routeLibrary=()=>[...HangulCourse.library(),...Object.entries(routes.extra).map(([word,meta])=>({word,...meta,level:'open'}))];
+const routeLibrary=()=>[...Object.entries(routes.extra).map(([word,meta])=>({word,...meta,level:'open'})),...HangulCourse.library().filter(r=>!routes.extra[r.word])];
 function readRouteWord(item,pack,isReview=false){
  const word=item.value,novel=item.kind==='check',lib=routeLibrary();
  const right=lib.find(x=>x.word===word)||{word,...routes.legacy[word]},forbidden=novel?[...pack.train,...pack.check]:[word];
@@ -397,7 +405,7 @@ function routeQuestion(desc,pack,index,isReview=false){
  let q;
  if(desc.kind==='sound')q=countQuestion(desc.value);
  else if(desc.kind==='cards'){
-  const consonant=cons.includes(desc.value),group=consonant?introCons:introVowels;
+  const consonant=cons.includes(desc.value),group=consonant?(pack.rev===3?pack.initials:introCons):(pack.rev===3?pack.focus.filter(x=>vowels.includes(x)):introVowels);
   q=cardQuestion(desc.value,group);
  }else if(desc.kind==='combine'){
   const bits=routes.parts(desc.value).join('');
@@ -405,8 +413,9 @@ function routeQuestion(desc,pack,index,isReview=false){
   const shapes=pack.focus.filter(c=>vowels.includes(c));
   q=combineQuestion(bits,[...new Set([...taught,bits[0]])],[...new Set([...shapes,bits[1]])]);
  }else if(desc.kind==='gift')q=wordMission(desc.value,index);
+ else if(desc.kind==='sentence')q=routes.sentenceQuestion(pack,desc.value,shuffled);
  else q=readRouteWord(desc,pack,isReview);
- return {...q,route:pack.id,routeRev:pack.rev,unit:desc.unit,step:q.step+' · '+pack.icon+' '+pack.title};
+ return {...q,route:pack.id,routeRev:pack.rev,unit:desc.unit,routeFocus:pack.rev===3&&desc.unit<=2?pack.initials:null,step:desc.kind==='sentence'?q.step:q.step+' · '+pack.icon+' '+pack.title};
 }
 function showTrail(){
  const active=state.early.trail;
@@ -419,11 +428,10 @@ function startTrail(resume=false){
  const freshStart=!resume||!state.early.trail;
  if(!change(s=>{
   if(freshStart){
-   const used=s.early.recent,previous=used.at(-1)||mainPack();
-   const unused=routeKeys.filter(x=>!used.includes(x)&&x!==previous);
-   const pack=shuffled(unused.length?unused:routeKeys.filter(x=>x!==previous))[0];
-   s.early.recent=[...used.filter(x=>x!==pack),pack].slice(-routeKeys.length);
-   s.early.trail={pack,cycle:Date.now().toString(36)+Math.random().toString(36).slice(2),position:0,rev:2};
+   const history=s.early.recent.length?s.early.recent:[mainPack()].filter(validNew);
+   const {id:pack,history:seen}=routes.draw(routeKeys,history,shuffled);
+   s.early.recent=seen;
+   s.early.trail={pack,cycle:Date.now().toString(36)+Math.random().toString(36).slice(2),position:0,rev:3};
   }
   s.early.open=true;
  }))return;
@@ -433,7 +441,7 @@ function startReview(){
  const id=pendingReview();if(!id)return;
  if(state.early.open)change(s=>{s.early.open=false;});
  mode='review';chapter=null;openTab('play');
- const pack=routes.get(id,state.early.checks[id].rev||1);
+ const pack=routes.get(id,validNew(id)?3:(state.early.checks[id].rev||1));
  showMission(routeQuestion({kind:'check',unit:5,value:pack.check[1]},pack,0,true));playQuestion();
  $('play-title').setAttribute('tabindex','-1');$('play-title').focus();
 }
@@ -442,7 +450,7 @@ function updateTrailControls(){
  $('trail-resume').hidden=!active||active.position>=routeItems(active.pack,active.cycle,active.rev).length;
  const id=pendingReview();
  $('trail-review').hidden=!id;
- if(id)$('trail-review').textContent='🌱 새 낱말 다시 읽기 · '+routes.packs[id].title;
+ if(id)$('trail-review').textContent='🌱 새 낱말 다시 읽기 · '+(routes.newPacks[id]||routes.packs[id]).title;
 }
 function attemptKey(q){
  if(q.check==='review')return 'review:'+q.route+':'+state.early.checks[q.route]?.day;
@@ -500,8 +508,17 @@ function showChapter(){
 function storyLesson(kind,index){
  const groups=HangulCourse.layout[kind],group=groups?.[index]??0;
  const offset=groups?groups.slice(0,index).filter(x=>x===group).length:index;
- const ordered=seededShuffle(HangulCourse.groups[kind][group],kind+':'+group);
- return HangulCourse.question(kind,group,ordered[offset%ordered.length],shuffled);
+ const linked=state.early.version===3?routes.get(mainPack(),3):null;
+ if(linked&&kind==='sentence')return routes.sentenceQuestion(linked,index,shuffled);
+ const pool=linked?routes.candidates(kind,group,linked.initials):HangulCourse.groups[kind][group];
+ const shuffledPool=seededShuffle(pool,kind+':'+group);
+ const seen=new Set();
+ const ordered=linked?shuffledPool.filter(row=>{
+  const word=row.word||row[0];if(seen.has(word))return false;seen.add(word);return true;
+ }):shuffledPool;
+ const q=HangulCourse.question(kind,group,ordered[offset%ordered.length],shuffled);
+ if(linked)q.step+=' · '+linked.icon+' '+linked.title;
+ return q;
 }
 function startChapter(kind){
  if(kind==='sound'){startTrail();return;}
@@ -643,6 +660,8 @@ let done=false, stamp=null, startedAudio=false;
 function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course,early:state.early.position,trail:state.early.trail?.position,cycle:state.early.trail?.cycle};done=false;assembled=[];clearPetWork();
  $('step').textContent=(mode==='chapter'||mode==='trail'?'연습 · ':'')+q.step+' · '+petSpeaker();$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
  fillLessonCard(q);
+ $('route-focus').hidden=!q.routeFocus;
+ $('route-focus').textContent=q.routeFocus?'이번 모험 자음 · '+q.routeFocus.join(' '):'';
  $('hint-audio').hidden=!q.hint||Boolean(q.check&&!state.early.tries[attemptKey(q)]);
  $('feedback').textContent='';$('continue').hidden=true;$('continue').textContent='다음 놀이 →';
  $('choices').classList.toggle('dot-choices',Boolean(q.dots));
@@ -726,7 +745,7 @@ function choose(btn,value){
  const score=$('choices').querySelector('.try-again')?1:2;
  let advanced=false,hatchNow=false;
  const ok=change(s=>{
-  if(mode==='story'&&(s.at!==stamp.at||s.word!==stamp.word||s.course!==stamp.course))return;
+  if(mode==='story'&&(s.at!==stamp.at||s.word!==stamp.word||s.course!==stamp.course||s.early.position!==stamp.early))return;
   if(quiz.mark)s.marks[quiz.mark]=Math.max(s.marks[quiz.mark]||0,score);
   if(quiz.learn)s.vocab[quiz.learn]=true;
   if(quiz.gift)s.vocab[quiz.word]=true;
@@ -757,6 +776,7 @@ function choose(btn,value){
  }else if(mode==='practice')reward('found');
  else if(quiz.gift)reward('gift',quiz.word+' 완성! ');
  else if(quiz.narration==='listen-only:vowel')reward('found','',['library:'+quiz.word]);
+ else if(quiz.hint?.startsWith('quiz:text:'))react('found','',true,[quiz.hint]);
  else if(quiz.word&&!quiz.word.includes(' '))reward('joined',quiz.word+' 완성! ');
  else reward(quiz.dots?'heard':'found');
  if(quiz.check){
@@ -811,7 +831,7 @@ for(const b of $('stages').querySelectorAll('[data-chapter]'))b.onclick=()=>star
 $('dex-tab').onclick=()=>{audioRequest++;stopSound();openTab('dex');};
 for(const k of ['consonants','vowels'])$(k).onclick=()=>{set=k;$('letter-info').textContent='';renderDex();};
 $('practice').onclick=()=>{mode='practice';chapter=null;openTab('play');nextPractice();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
-$('reset').onclick=()=>{if(!confirm('본편 진도, 두 친구와 이름, 글자·단어 도감과 그림책을 모두 지우고 처음부터 할까요?'))return;resetWordQuiz();state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
+$('reset').onclick=()=>{if(!confirm('본편 진도, 두 친구와 이름, 글자·단어 도감과 그림책을 모두 지우고 처음부터 할까요?'))return;resetWordQuiz();const history=[...state.early.history],previous=state.early.main;state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));state.early.history=history.length?history:(previous?[previous]:[]);assignMain(state);mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
 const labelsByLevel={open:'받침 없음',simple:'기본 받침',hard:'어려운 받침',vowel:'복잡한 모음'};
 const allWords=HangulCourse.library();
 for(const name of [...new Set(allWords.map(x=>x.category))])$('word-category').add(new Option(name,name));
@@ -928,11 +948,15 @@ $('word-quiz-next').onclick=()=>{nextWordQuiz();$('word-quiz-title').focus();pla
 $('word-quiz-back').onclick=()=>$('words-tab').click();
 $('word-quiz-listen').onclick=playWordQuiz;
 let bookPage={place:null,action:null,saved:false,pet:null};
-function getPlace(id){return Object.hasOwn(bookData,id)?bookData[id]:null;}
+function getPlace(id){
+ const route=typeof id==='string'&&id.startsWith('story-')?routes.newPacks[id.slice(6)]:null;
+ if(route)return {label:route.title,icon:route.icon,deco:route.icon+' ✨',question:'배운 낱말이 들어간 이야기를 골라 줄래?',actions:route.lines.map(x=>[x.text,x.icon,x.text,''])};
+ return Object.hasOwn(bookData,id)?bookData[id]:null;
+}
 function currentBookAction(place,index){
  return place&&Number.isInteger(index)?place.actions[index]||null:null;
 }
-function storyText(place,action){const pet=bookPage.saved?bookPage.pet:currentBookPet();return subject(pet?.name||'한알')+' '+place.label+'에서 '+action[2];}
+function storyText(place,action){if(bookPage.place?.startsWith('story-'))return action[2];const pet=bookPage.saved?bookPage.pet:currentBookPet();return subject(pet?.name||'한알')+' '+place.label+'에서 '+action[2];}
 function refreshBookCaption(){
  const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
  $('book-caption').textContent=action?storyText(place,action):'';
@@ -950,7 +974,9 @@ function paintBookPet(){
 function narrateBook(){
  const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
  $('book-audio-note').textContent='';
- if(action){
+ if(bookPage.place?.startsWith('story-')){
+  if(action)speak('quiz:text:'+action[2]);else speak('book:where');
+ }else if(action){
   const pet=bookPage.saved?bookPage.pet:currentBookPet();
   if(pet&&pet.name!=='한알'){
    if(state.muted)return;
@@ -966,7 +992,7 @@ function bookChoice(icon,label,click){
 }
 function renderBook(animate=false){
  const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
- $('book-scene').dataset.place=bookPage.place||'home';
+ $('book-scene').dataset.place=bookPage.place?.startsWith('story-')?'home':bookPage.place||'home';
  $('book-scene').dataset.move=action?.[3]||'';
  $('book-scene').classList.remove('acting');
  if(animate&&action){void $('book-scene').offsetWidth;$('book-scene').classList.add('acting');}
@@ -1011,7 +1037,9 @@ function renderDiary(){
  $('diary-entries').replaceChildren(...rows);
 }
 function openDiary(narrate){
- audioRequest++;stopSound();mode='story';chapter=null;bookPage={place:null,action:null,saved:false};
+ audioRequest++;stopSound();mode='story';chapter=null;
+ const linked=!narrate&&state.early.version===3&&state.course>=HangulCourse.total;
+ bookPage={place:linked?'story-'+mainPack():null,action:null,saved:false};
  openTab('diary');$('diary-status').textContent='';renderBook();renderDiary();
  if(narrate){$('diary-title').focus();narrateBook();}
 }
@@ -1037,6 +1065,7 @@ $('diary-save').onclick=()=>{
 if(state.at>=8&&(!state.species||!state.growth))change(ensureHatched);
 window.addEventListener('hanal-pet-art-ready',garden);
 soundButton();storageNote();
+if(assignMain(state))write();
 if(state.early.open&&state.early.trail){
  mode='trail';openTab('play');showTrail();
 }else nextStory();

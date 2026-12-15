@@ -106,3 +106,7 @@
 .pet-name-status:empty,.book-audio-note:empty{display:none}
 .book-audio-note{padding:4px 7px;border-radius:7px}
 @media(max-width:390px){.pet-controls{padding-inline:9px}.pet-controls label{gap:2px}.pet-controls select{max-width:162px}}
+
+.route-focus{color:#53674a;font-size:.76rem;font-weight:700;line-height:1.5;margin:4px 0 0;overflow-wrap:anywhere}
+
+.header-actions{display:flex;align-items:center;gap:6px}.color-book-link{display:inline-flex;align-items:center;min-height:40px;white-space:nowrap;padding:5px 9px;border:1px solid var(--line);border-radius:10px;background:var(--cream);color:var(--ink);font-size:.82rem;font-weight:740;text-decoration:none}.color-book-link:focus-visible{outline:3px solid #b95927;outline-offset:2px}

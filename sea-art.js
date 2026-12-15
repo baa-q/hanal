@@ -1,7 +1,13 @@
-/* Original Hanal underwater stickers, drawn with Canvas so they work offline. */
+/* Original hand-painted underwater sticker atlas and Canvas habitat. */
 ((root)=>{
  'use strict';
- const outline='#29596c', white='#fff9e9';
+ const outline='#29596c';
+ const sprites=new Image();
+ sprites.addEventListener('load',()=>root.dispatchEvent(new Event('hanal-pet-art-ready')));
+ sprites.src=new URL('./sea-stickers.webp?v=18',document.currentScript.src).href;
+ const rows=Object.freeze({shark:0,clownfish:1,pufferfish:2});
+ const frames=[0,0,0,1,2,2,3,3,3];
+ const ready=()=>sprites.complete&&sprites.naturalWidth===1536&&sprites.naturalHeight===1008;
  function ellipse(c,x,y,rx,ry,fill,stroke=null,w=2){
   c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fillStyle=fill;c.fill();
   if(stroke){c.lineWidth=w;c.strokeStyle=stroke;c.stroke();}
@@ -36,57 +42,33 @@
    shine(c,-28,-11,5);shine(c,30,-19,5);
   }
  }
- function speciesArt(c,s,n){
-  const body=s==='clownfish'?'#ff9b59':s==='pufferfish'?'#f7cf68':'#9bc6de';
-  const accent=s==='clownfish'?'#e88153':s==='pufferfish'?'#e7aa54':'#78a8c8';
-  const small=n===2;
-  if(s!=='pufferfish')shape(c,body,p=>{p.moveTo(-25,0);p.quadraticCurveTo(-40,-17,-51,-16);p.quadraticCurveTo(-57,-12,-48,-3);p.quadraticCurveTo(-50,7,-52,13);p.quadraticCurveTo(-42,16,-25,6);});
-  else{
-   shape(c,accent,p=>{p.moveTo(-20,-3);p.quadraticCurveTo(-34,-20,-43,-12);p.quadraticCurveTo(-46,0,-37,3);p.quadraticCurveTo(-45,15,-34,14);p.lineTo(-20,4);});
-   for(let i=0;i<10;i++){const a=i*Math.PI/5,x=Math.cos(a)*26,y=Math.sin(a)*25;shape(c,accent,p=>{p.moveTo(x-4,y+4);p.lineTo(x*1.16,y*1.2);p.lineTo(x+5,y-3);});}
+ function draw(c,species,n,x,y,h){
+  if(n<2||!(species in rows)){
+   c.save();c.translate(x,y);c.scale(h/72,h/72);egg(c,n);c.restore();
+   return;
   }
-  if(s==='shark')shape(c,accent,p=>{p.moveTo(-14,-15);p.quadraticCurveTo(-12,-34,1,-38);p.quadraticCurveTo(-4,-27,13,-16);});
-  else shape(c,accent,p=>{p.moveTo(-24,-13);p.quadraticCurveTo(-18,-27,-6,-26);p.quadraticCurveTo(10,-27,14,-14);});
-  const rx=small?33:37,ry=s==='pufferfish'?29:small?25:24;
-  ellipse(c,1,0,rx,ry,body,outline,2.7);
-  if(s==='clownfish'){
-   c.save();c.beginPath();c.ellipse(1,0,rx-1.7,ry-1.7,0,0,Math.PI*2);c.clip();
-   for(const x of [-20,2])shape(c,'#fff4dc',p=>{p.moveTo(x-5,-30);p.quadraticCurveTo(x+5,-7,x-2,29);p.lineTo(x+6,29);p.quadraticCurveTo(x+18,-7,x+5,-30);},outline,2);c.restore();
-  }else{
-   ellipse(c,8,10,s==='pufferfish'?26:27,12,white);
-   if(s==='pufferfish')for(const [x,y] of [[-20,-10],[-14,-17],[-9,-8],[7,-15],[-18,7],[-6,5]])ellipse(c,x,y,1.8,1.8,'#af8050');
-   else for(const [x,y] of [[-20,-8],[-12,-12],[-5,-8],[-18,1],[-11,4]])ellipse(c,x,y,2.2,2,'#6796b5');
+  const h2=h*336/318,w=h2*384/336;
+  c.imageSmoothingEnabled=true;
+  c.drawImage(sprites,frames[n]*384,rows[species]*336,384,336,x-w/2,y-h2/2,w,h2);
+  if(n>=7){
+   c.save();c.translate(x,y);c.scale(h/98,h/98);
+   shine(c,58,-35,5);if(n===8)shine(c,-61,-27,4);c.restore();
   }
-  shape(c,accent,p=>{p.moveTo(-8,4);p.quadraticCurveTo(-24,6,-19,22);p.quadraticCurveTo(-14,26,-2,15);},outline,1.8);
-  const ex=small?17:20,ey=small?-8:-7;
-  ellipse(c,ex,ey,small?7.2:6.5,small?8.4:7.3,'#274659');
-  ellipse(c,ex+1.6,ey-2.4,2.25,2.25,'#fffefa');
-  ellipse(c,ex+4,ey+11,5.6,2.6,'#f39d9e');
-  c.beginPath();c.moveTo(ex+8,ey+4);c.quadraticCurveTo(ex+13,ey+8,ex+16,ey+3);c.strokeStyle='#35586b';c.lineWidth=1.7;c.lineCap='round';c.stroke();
-  if(n>=4){
-   const scarf=n>=6?'#9a83c1':'#ec857e';
-   shape(c,scarf,p=>{p.moveTo(-27,12);p.quadraticCurveTo(-21,25,1,25);p.lineTo(-2,29);p.quadraticCurveTo(-25,29,-32,18);},'#735269',1.7);
-   shape(c,scarf,p=>{p.moveTo(-25,24);p.quadraticCurveTo(-30,33,-46,31);p.lineTo(-42,26);p.lineTo(-46,22);p.quadraticCurveTo(-34,24,-28,18);},'#735269',1.6);
-  }
-  if(n>=5){ellipse(c,-38,-23,4.2,4.2,'#d4fbf5','#78bdc9',1.2);ellipse(c,-47,-32,2.7,2.7,'#e6fcf4','#78bdc9',1);}
-  if(n>=6){ellipse(c,ex,ey,11,9,'#a9e9ec38','#638faf',2.1);shape(c,'#8ec7dc',p=>{p.moveTo(ex+8,ey-2);p.lineTo(ex+13,ey-4);p.lineTo(ex+15,ey-1);p.lineTo(ex+10,ey+2);},'#638faf',1);}
-  if(n>=7)shine(c,-5,-27,6);
-  if(n>=8){ellipse(c,-19,24,7.2,7.2,'#6184b1','#eff7ff',1.6);shine(c,-19,24,4.6);shine(c,34,-26,6);}
-  ellipse(c,-7,-19,6,1.7,'#fffefa80');
  }
- function draw(c,species,n,x,y,scale){
-  c.save();c.translate(x,y);c.scale(scale,scale);
-  if(n<2||!species)egg(c,n);
-  else speciesArt(c,species,n);
-  c.restore();
- }
+ const stageIndex=stage=>Math.min(8,Math.max(0,Math.floor(Number(stage)||0)));
  function paint(c,species,stage){
+  const n=stageIndex(stage);
   if(!c)return false;
-  c.save();terrain(c);draw(c,species,stage,162,stage<2?79:71,[.86,.92,.74,.84,.91,.99,1.06,1.12,1.18][stage]);c.restore();return true;
+  c.save();terrain(c);
+  const available=n<2||ready();
+  if(available)draw(c,species,n,160,n<2?79:69,[60,65,69,79,83,89,94,100,107][n]);
+  c.restore();return available;
  }
  function paintBookPet(c,species,stage){
-  if(!c)return false;
-  draw(c,species,stage,144,107,(stage<2?1.42:1.34+(stage-2)*.088));return true;
+  const n=stageIndex(stage);
+  if(!c||!(n<2||ready()))return false;
+  draw(c,species,n,144,108,[109,116,129,141,150,159,169,177,187][n]);
+  return true;
  }
  root.HanalSeaArt=Object.freeze({paint,paintBookPet});
 })(globalThis);

@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#fff6df">
+<title>한알 색칠동화책</title>
+<style>
+:root{color-scheme:light;--ink:#3b3044;--muted:#655a65;--paper:#fff6df;--white:#fffefa;--line:#dfd1be;--accent:#593d70;--accent-bg:#f1e3ff}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 95% 0%,#ffe5d2,transparent 48%),var(--paper);color:var(--ink);font-family:system-ui,-apple-system,BlinkMacSystemFont,sans-serif;line-height:1.45}
+main{max-width:920px;margin:auto;padding:16px clamp(12px,3vw,28px) 24px}
+a{color:inherit;text-underline-offset:.24em}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:3px solid #643c83;outline-offset:3px}
+button:disabled{opacity:.48;cursor:default}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+header a{font-size:.85rem;white-space:nowrap;font-weight:750}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.55rem,4vw,2.35rem);letter-spacing:-.05em}
+.kicker{color:var(--accent);font-size:.73rem;font-weight:800;letter-spacing:.13em;margin-bottom:2px}
+.rail{display:flex;overflow:auto;gap:7px;padding:4px 4px 9px;scrollbar-width:thin}
+.rail button,.tools button{min-height:44px;border:1px solid var(--line);background:var(--white);border-radius:999px;padding:0 12px;font-size:.86rem;font-weight:700;white-space:nowrap}
+.rail button[aria-pressed=true]{background:var(--accent-bg);border-color:#a68ab9;color:#4e2e62}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 238px;gap:12px;align-items:start}
+.board,.panel{background:var(--white);border:1px solid var(--line);border-radius:20px}
+.board{overflow:hidden;padding:8px;box-shadow:0 3px 0 #e9ddc8}
+.story{padding:5px 8px 8px}
+.story strong{font-size:.78rem;color:#6d4b80}
+#story-line{font-size:.92rem;word-break:keep-all;margin:3px 0 5px;min-height:2.7em}
+.story-nav{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;text-align:center}
+.story-nav button{background:var(--accent-bg);border:1px solid #ceb9dc;border-radius:12px;min-height:44px;padding:0 8px;font-weight:750;font-size:.82rem}
+#page-number{font-size:.78rem;color:var(--muted);padding:0 6px}
+#picture svg{display:block;width:100%;height:auto;max-height:70dvh;min-height:0;touch-action:manipulation}
+#picture svg [data-part]{cursor:pointer;outline:none}
+#picture svg [data-part]:focus-visible{stroke:#9063b3;stroke-width:6}
+#picture svg [data-part]:active{opacity:.78}
+.panel{padding:12px}
+h2{font-size:1.03rem;font-weight:850}
+#hint{font-size:.82rem;color:var(--muted);margin:2px 0 8px}
+#palette{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.swatch{border:0;background:none;display:grid;place-items:center;min-width:0;min-height:44px;padding:2px;border-radius:10px}
+.swatch span{display:grid;place-items:center;width:28px;height:28px;border:1px solid #44324375;border-radius:50%;background:var(--c);color:#2c2130;font-weight:900;font-size:.9rem}
+.swatch[aria-pressed=true]{background:#ead7f8;box-shadow:inset 0 0 0 2px #75438e}
+.swatch[aria-pressed=true] span:after{content:"✓";background:#fffc;border-radius:50%;width:18px;height:18px;line-height:18px}
+.tools{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px}
+.tools button{padding:0 9px;flex:1 0 auto}
+#save{background:#5b3b73;color:#fff;border-color:#5b3b73}
+#notice{min-height:1.2em;color:var(--muted);font-size:.76rem;margin-top:6px}
+footer{color:var(--muted);font-size:.75rem;text-align:center;margin:16px 0 0}
+dialog{padding:20px;max-width:min(90vw,350px);background:var(--white);border:1px solid var(--line);border-radius:16px;color:var(--ink)}
+dialog::backdrop{background:#291b3e66}
+dialog .tools button[value=reset]{background:#593d70;color:white}
+@media(max-width:680px){.workspace{grid-template-columns:minmax(0,1fr)}.panel{padding:9px 10px}.rail button,.tools button{font-size:.78rem}#palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}#picture svg{max-height:56dvh}.tools{margin-top:6px}}
+@media print{body,main,.board{margin:0;padding:0;background:white;border:0;box-shadow:none}.workspace{display:block}header,.rail,.panel,footer,dialog,.story-nav{display:none!important}#picture svg{width:100%;max-height:none}}
+</style>
+</head>
+<body>
+<main>
+<header><div><p class="kicker">한알 놀이방</p><h1>한알 색칠동화책</h1></div><a href="./">‹ 한알로 돌아가기</a></header>
+<nav class="rail" id="pages" aria-label="색칠 그림 고르기"></nav>
+<div class="workspace">
+<section class="board" aria-label="잃어버린 별 동화">
+<div class="story"><strong>잃어버린 별</strong><p id="story-line" aria-live="polite"></p></div>
+<div id="picture" aria-label="색칠 그림"></div>
+<div class="story-nav" aria-label="동화 넘기기"><button id="prev-page" type="button">‹ 앞 장</button><span id="page-number"></span><button id="next-page" type="button">다음 장 ›</button></div>
+</section>
+<section class="panel" aria-labelledby="palette-heading"><h2 id="palette-heading">무슨 색으로 칠할까?</h2><p id="hint">색을 고르고 그림 안쪽을 톡!</p>
+<div id="palette" aria-label="색 고르기"></div>
+<div class="tools"><button id="undo" type="button">↶ 되돌리기</button><button id="clear" type="button">다시 칠하기</button><button id="save" type="button">그림 저장</button></div>
+<p id="notice" role="status" aria-live="polite"></p></section>
+</div>
+<footer>색칠한 그림은 이 브라우저에 저장돼요.</footer>
+</main>
+<dialog id="confirm-clear"><p>이 그림을 처음부터 다시 칠할까요?</p><form method="dialog" class="tools"><button value="keep" autofocus>그대로 두기</button><button value="reset">지우기</button></form></dialog>
+<script>
+(() => {
+'use strict';
+const $=id=>document.getElementById(id);
+const colors=[['분홍','#f47f9d'],['빨강','#ec555c'],['주황','#ff9a52'],['노랑','#ffe36e'],['연두','#a8dd75'],['초록','#50bc88'],['하늘','#7dd9f1'],['파랑','#6ba2ef'],['보라','#b99aee'],['갈색','#b48a68'],['회색','#a7a9b5'],['지우개','#ffffff']];
+const allowed=new Set(colors.map(c=>c[1]));
+const key='hanal-coloring.v1';
+const part=(tag,id,name,props)=>'<'+tag+' data-part="'+id+'" tabindex="0" role="button" aria-label="'+name+'" fill="#fff" stroke="#514052" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" '+props+'/>';
+const path=(id,name,d)=>part('path',id,name,'d="'+d+'"');
+const ell=(id,name,x,y,rx,ry=rx)=>part('ellipse',id,name,'cx="'+x+'" cy="'+y+'" rx="'+rx+'" ry="'+ry+'"');
+const line=d=>'<path d="'+d+'" fill="none" stroke="#514052" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" pointer-events="none"/>';
+const ink=(x,y,r=4)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="#514052" pointer-events="none"/>';
+const smile=(x,y)=>line('M'+(x-8)+' '+y+' q8 10 16 0');
+const star=(id,x,y,s)=>path(id,'별','M'+x+' '+(y-s)+' l'+s*.31+' '+s*.64+' '+s*.7+' '+s*.1+' -'+s*.5+' '+s*.48+' '+s*.11+' '+s*.7+' -'+s*.62+' -'+s*.32+' -'+s*.62+' '+s*.32+' '+s*.11+' -'+s*.7+' -'+s*.5+' -'+s*.48+' '+s*.7+' -'+s*.1+' z');
+const water=()=>path('sand','모래 바닥','M12 296 Q80 274 154 294 T294 293 T408 288 V327 H12Z')
++path('weed1','왼쪽 해초','M36 299 C17 271 32 261 26 240 Q25 231 32 235 C50 252 33 266 46 275 C51 259 60 255 59 245 Q70 244 67 260 Q57 283 54 299Z')
++path('weed2','오른쪽 해초','M374 294 Q379 268 366 255 Q366 243 376 253 Q386 267 387 276 Q392 265 399 264 Q405 273 390 294Z')
++ell('bubble1','큰 물방울',65,96,12)+ell('bubble2','작은 물방울',91,70,7)+ell('bubble3','오른쪽 물방울',350,105,8)
++star('sandstar',318,304,14)+ell('pebble','작은 조약돌',106,306,13,6);
+const land=()=>path('grass','풀밭','M12 279 Q80 267 140 280 Q225 298 289 269 Q346 249 408 276 V327 H12Z')
++ell('sun','햇님',348,73,27)+path('cloud','구름','M40 89 C24 88 24 70 40 67 Q44 50 60 59 Q71 52 83 65 Q101 65 101 79 Q100 90 87 89Z')
++path('leaf1','왼쪽 풀잎','M48 302 Q31 283 36 278 Q51 280 58 300Z')+path('leaf2','오른쪽 풀잎','M59 301 Q59 281 73 279 Q80 285 66 302Z')
++ell('flower','꽃잎',347,287,17,13)+ell('flower-center','꽃 가운데',347,287,6);
+const scenes=[
+ ['두툽상어','🦈',water()
+ +path('tail','꼬리','M119 189 Q100 173 87 155 Q74 180 91 202 Q76 218 80 236 Q103 233 131 211Z')
+ +path('dorsal','등지느러미','M187 149 Q180 123 208 103 Q215 124 237 146Z')
+ +path('body','상어 등','M103 191 C127 169 155 142 219 137 C273 129 311 148 321 184 C331 218 291 246 231 245 C170 244 131 216 103 207Z')
+ +path('belly','크림색 배','M110 207 Q149 212 175 193 Q195 171 239 174 Q286 175 321 185 C331 220 289 246 230 245 Q166 243 110 207Z')
+ +path('flipper','옆지느러미','M191 213 Q170 220 167 243 Q183 249 209 227Z')
+ +ell('dot1','등 무늬 하나',155,172,7,5)+ell('dot2','등 무늬 둘',174,162,6,4)+ell('dot3','등 무늬 셋',192,155,5,4)
+ +ell('cheek','상어 볼',259,207,11,7)+ink(267,182,7)+ink(291,185,6)+smile(280,200)+line('M224 190 q-7 7 0 14 m10 -13 q-7 7 0 14')],
+ ['흰동가리','🐠',water()
+ +path('tail','꼬리','M128 168 C96 149 84 152 87 173 L95 194 L86 211 Q91 240 134 223Z')
+ +path('fin','등지느러미','M147 150 Q156 116 180 115 Q212 117 230 145Z')
+ +path('body','물고기 몸','M112 189 C120 155 169 139 216 140 C267 140 296 161 310 183 C328 219 284 247 235 249 Q141 254 112 205Z')
+ +path('stripe1','꼬리 쪽 띠','M136 161 Q147 156 160 152 Q150 193 166 236 Q151 232 141 225 Q125 190 136 161Z')
+ +path('stripe2','가운데 띠','M201 141 Q215 139 231 141 Q215 189 247 248 Q230 251 216 248 Q188 199 201 141Z')
+ +path('smallfin','옆지느러미','M191 205 Q168 206 165 232 Q183 247 210 224Z')
+ +ell('cheek','물고기 볼',263,214,11,7)+ink(273,183,7)+ink(292,186,5)+smile(288,203)],
+ ['복어','🐡',water()
+ +path('leftfin','왼쪽 지느러미','M151 183 Q113 163 102 193 Q97 213 123 219 L151 215Z')
+ +path('rightfin','오른쪽 지느러미','M279 185 Q314 170 325 194 Q327 218 287 223Z')
+ +path('body','동그란 복어 몸','M153 161 Q157 140 172 146 Q177 121 190 135 Q202 117 211 135 Q225 114 235 137 Q250 124 257 146 Q277 140 280 164 C318 208 286 261 224 264 C164 267 121 224 153 161Z')
+ +path('belly','복어 배','M148 211 Q167 182 216 191 Q257 185 291 211 Q289 259 226 264 Q165 266 148 211Z')
+ +ell('dot1','복어 점 하나',181,165,6,5)+ell('dot2','복어 점 둘',202,153,5,4)+ell('dot3','복어 점 셋',236,153,6,5)
+ +ell('cheek1','왼쪽 볼',187,213,10,7)+ell('cheek2','오른쪽 볼',256,215,10,7)+ink(199,189,7)+ink(244,189,7)+smile(220,207)
+ +star('bow',274,153,18)],
+ ['펭귄','🐧',land()
+ +path('left','왼쪽 날개','M157 176 Q119 172 115 211 Q128 223 160 207Z')
+ +path('right','오른쪽 날개','M262 170 Q310 151 311 184 Q298 211 265 207Z')
+ +ell('foot1','왼발',184,275,20,10)+ell('foot2','오른발',232,275,20,10)
+ +path('body','펭귄 몸','M151 191 C143 154 154 121 186 111 Q181 98 195 103 L207 111 Q222 99 225 112 Q275 117 276 169 C288 226 264 271 220 275 C173 277 147 246 151 191Z')
+ +path('face','펭귄 얼굴과 배','M163 177 Q161 143 188 143 Q204 141 214 158 Q232 143 246 149 Q273 161 263 203 Q259 255 222 262 Q169 264 163 215Z')
+ +path('scarf','펭귄 목도리','M160 202 Q211 215 271 200 L269 217 Q251 226 237 224 L257 244 L240 251 L219 228 Q186 228 160 220Z')
+ +path('beak','펭귄 부리','M204 177 Q216 164 229 177 Q219 191 212 187Z')
+ +ell('cheek1','펭귄 왼쪽 볼',182,182,9,6)+ell('cheek2','펭귄 오른쪽 볼',247,182,9,6)+ink(195,162,6)+ink(237,162,6)+star('found-star',303,178,17)],
+ ['오리','🦆',land()
+ +path('pond','연못','M61 265 Q109 247 176 256 Q245 267 291 248 Q323 248 343 265 Q305 309 180 312 Q83 310 61 265Z')
+ +path('body','오리 몸','M132 220 Q139 200 174 198 C175 175 170 135 208 120 Q203 105 215 112 L225 118 Q248 107 250 124 Q281 130 280 166 Q278 183 263 190 Q257 211 296 202 Q306 224 288 242 Q252 283 181 269 Q145 265 132 220Z')
+ +path('wing','오리 날개','M178 226 Q201 202 246 214 Q243 238 221 242 Q209 258 198 245 Q177 247 178 226Z')
+ +path('beak','오리 부리','M229 167 Q222 157 210 165 Q204 171 211 179 Q219 191 233 181Z')
+ +ell('cheek','오리 볼',255,175,10,7)+ink(225,151,6)+ink(253,153,6)+star('found-star',276,220,17)],
+ ['거북이','🐢',land()
+ +ell('rear','거북이 뒷발',146,261,17,14)+ell('foot','거북이 앞발',220,268,17,15)
+ +path('tail','거북이 꼬리','M112 229 Q94 218 83 224 Q94 245 126 248Z')
+ +path('head','거북이 머리','M217 226 Q219 199 243 190 C247 161 260 141 285 145 Q318 149 319 179 Q323 213 289 214 L271 237Z')
+ +path('shell','거북이 등딱지','M110 240 C107 199 135 161 185 155 C226 149 255 188 262 236 Q213 264 158 259 Q128 259 110 240Z')
+ +path('plate1','등딱지 가운데','M150 197 L181 171 L221 181 L232 211 L203 238 L161 226Z')
+ +path('rim','등딱지 테두리','M110 240 Q181 250 262 230 L265 243 Q194 270 119 253Z')
+ +path('scarf','거북이 리본','M267 211 L281 216 L299 219 L287 229 L302 240 L281 245 L270 228 Q262 231 254 223Z')
+ +ell('cheek','거북이 볼',295,192,8,6)+ink(288,172,6)+smile(302,181)+star('found-star',300,229,17)]
+];
+const story=[
+ '바닷속 모래밭에 별 하나가 반짝였어요. 두툽상어가 물었어요. “이건 누구 별일까?”',
+ '흰동가리가 말했어요. “거북이 가방에서 반짝이는 게 떨어지는 걸 봤어!”',
+ '복어가 물 위를 가리켰어요. “물 밖에 펭귄이 있어. 도와 달라고 하자!”',
+ '펭귄이 별을 받아 들었어요. “거북이는 연못 건너에 있어. 오리한테 물어보자.”',
+ '오리가 별을 싣고 연못을 건넜어요. “거북아, 네 별을 찾았어!”',
+ '거북이가 별을 꼭 안았어요. “고마워, 친구들아!” 그날 밤, 별이 친구들의 길을 밝혀 주었어요.'
+];
+let current=0, color=colors[0][1], data={}; const undo=Object.create(null);
+try{const parsed=JSON.parse(localStorage.getItem(key)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))data=parsed;}catch{}
+const status=t=>{$('notice').textContent=t;};
+function persist(){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
+function context(){const row=data[current];if(!row||typeof row!=='object'||Array.isArray(row))data[current]={};return data[current];}
+function bump(){ $('undo').disabled=!(undo[current]?.length);$('clear').disabled=!Object.keys(context()).length; }
+function draw(){
+ const scene=scenes[current],f=context();
+ $('story-line').textContent=story[current];$('page-number').textContent=(current+1)+' / '+scenes.length;
+ $('prev-page').disabled=current===0;
+ $('next-page').textContent=current===scenes.length-1?'처음부터 읽기':'다음 장 ›';
+ $('pages').querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)));
+ $('picture').setAttribute('aria-label',scene[0]+' 색칠 그림');
+ $('picture').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 338" width="420" height="338" aria-label="'+scene[0]+' 색칠 그림"><rect x="0" y="0" width="420" height="338" fill="#fff"/><rect x="12" y="12" width="396" height="315" rx="22" fill="none" stroke="#e2d5db" stroke-width="2"/>'+scene[2]+'</svg>';
+ $('picture').querySelectorAll('[data-part]').forEach(el=>{if(allowed.has(f[el.dataset.part]))el.setAttribute('fill',f[el.dataset.part]);});
+ bump();
+}
+function paint(el){
+ const f=context(),k=el.dataset.part,old=f[k]||'#ffffff'; if(old===color)return;
+ (undo[current]??=[]).push({...f});
+ if(color==='#ffffff')delete f[k]; else f[k]=color;
+ el.setAttribute('fill',color);bump();
+ status(persist()?(color==='#ffffff'?'색을 지웠어요.':el.getAttribute('aria-label')+'에 색을 칠했어요.'):'이 브라우저에서는 자동 저장이 안 돼요.');
+}
+function turn(i){current=i;status('');draw();}
+$('prev-page').onclick=()=>{if(current>0)turn(current-1);};
+$('next-page').onclick=()=>turn((current+1)%scenes.length);
+scenes.forEach(([name,icon],i)=>{
+ const b=document.createElement('button');b.type='button';b.textContent=icon+' '+name;
+ b.onclick=()=>turn(i);$('pages').append(b);
+});
+colors.forEach(([name,c])=>{
+ const b=document.createElement('button'),dot=document.createElement('span');b.type='button';b.className='swatch';b.setAttribute('aria-label',name);b.title=name;
+ dot.style.setProperty('--c',c);dot.setAttribute('aria-hidden','true');if(name==='지우개')dot.textContent='◇';b.append(dot);
+ b.setAttribute('aria-pressed',String(c===color));b.onclick=()=>{color=c;$('palette').querySelectorAll('button').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));status(name+' 선택');};$('palette').append(b);
+});
+$('picture').addEventListener('click',event=>{const el=event.target.closest('[data-part]');if(el)paint(el);});
+$('picture').addEventListener('keydown',event=>{const el=event.target.closest('[data-part]');if(el&&(event.key==='Enter'||event.key===' ')){event.preventDefault();paint(el);}});
+$('undo').onclick=()=>{const previous=undo[current]?.pop();if(!previous)return;data[current]=previous;draw();persist();status('한 번 되돌렸어요.');};
+$('clear').onclick=()=>{const d=$('confirm-clear');if(typeof d.showModal==='function'){d.returnValue='keep';d.showModal();}else if(confirm('이 그림을 정말 지울까요?'))clear();};
+function clear(){
+ (undo[current]??=[]).push({...context()});data[current]={};draw();persist();status('이 그림만 지웠어요.');
+}
+$('confirm-clear').addEventListener('close',()=>{if($('confirm-clear').returnValue==='reset')clear();});
+$('save').onclick=async()=>{
+ const button=$('save'), scene=scenes[current];button.disabled=true;
+ const blob=new Blob([new XMLSerializer().serializeToString($('picture').querySelector('svg'))],{type:'image/svg+xml;charset=utf-8'});
+ const svgURL=URL.createObjectURL(blob);
+ try{
+  const img=new Image();img.src=svgURL;await img.decode();
+  const canvas=document.createElement('canvas');canvas.width=1260;canvas.height=1014;canvas.getContext('2d').drawImage(img,0,0,1260,1014);
+  const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!png)throw Error('PNG');
+  const url=URL.createObjectURL(png),a=document.createElement('a');a.href=url;a.download='한알-색칠동화책-'+scene[0]+'.png';
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);status('그림을 PNG로 저장했어요.');
+ } catch {status('저장하지 못했어요. 다시 눌러 보세요.');}
+ finally{URL.revokeObjectURL(svgURL);button.disabled=false;}
+};
+draw();
+})();
+</script>
+</body>
+</html>
