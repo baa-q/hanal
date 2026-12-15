@@ -132,7 +132,9 @@ function sayChoice(value,after=[]){
 }
 function soundButton(){
  $('sound').setAttribute('aria-pressed',String(!state.muted));
- $('sound').textContent=state.muted?'소리 꺼짐':'소리 켜짐';
+ $('sound').textContent=state.muted?'🔇':'🔊';
+ $('sound').setAttribute('aria-label',state.muted?'읽어주는 소리 켜기':'읽어주는 소리 끄기');
+ $('sound').title=state.muted?'읽어주는 소리 켜기':'읽어주는 소리 끄기';
 }
 $('sound').onclick=()=>{change(s=>{s.muted=!s.muted;});if(state.muted){audioRequest++;stopSound();}soundButton();if(!state.muted&&tab==='play')playQuestion();else if(tab==='word-quiz'){wordQuizSoundButton();if(!state.muted)playWordQuiz();}};
 const rect=(c,color,x,y,w,h)=>{c.fillStyle=color;c.fillRect(x,y,w,h);};
@@ -209,18 +211,17 @@ function fallbackPet(c,view){
  c.restore();
 }
 function garden(){
- const canvas=$('scene'),c=canvas.getContext('2d'),r=(...a)=>rect(c,...a);
- c.setTransform(canvas.width/320,0,0,canvas.height/124,0,0);
- r('#b9e3e4',0,0,320,124);r('#cae9d5',0,58,320,32);
- r('#fff0b4',244,14,19,19);r('#fff0b4',248,10,11,27);
- for(const [x,y]of [[30,19],[105,34],[267,47]]){r('#eff8e3',x,y,32,7);r('#eff8e3',x+6,y-4,20,6);}
- r('#99bd83',0,73,320,17);r('#bdd69c',0,89,320,35);r('#d4c08e',85,112,150,12);
- for(const [x,y]of [[16,96],[36,104],[54,92],[248,107],[276,96],[291,109]]){r('#6b9b62',x,y+4,3,5);r('#fff3b0',x-2,y,7,4);r('#eba66e',x,y,3,3);}
- r('#a6b881',126,110,68,5);
+ const canvas=$('scene'),c=canvas.getContext('2d');
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
  const view=petView(),pet=pets[view.species];
  const art=view.sea?globalThis.HanalSeaArt:globalThis.HanalPetArt;
- if(!art?.paint(c,view.species,view.stage))fallbackPet(c,view);
+ c.setTransform(canvas.width/288,0,0,canvas.height/208,0,0);
+ if(!art?.paintBookPet(c,view.species,view.stage)){
+  c.setTransform(canvas.width/320,0,0,canvas.height/124,0,0);
+  fallbackPet(c,view);
+ }
  $('habitat').dataset.habitat=view.sea?'sea':'island';
+ document.body.dataset.world=view.sea?'sea':'island';
  $('pet-name').textContent=pet?petName(view.species)+' · '+pet.name:view.preview?'연습 친구':view.sea?'바닷속 신비한 알':'나의 작은 알';
  renderPetControls(view);
  if(tab==='play'&&quiz)$('step').textContent=(mode==='chapter'||mode==='trail'?'연습 · ':'')+quiz.step+' · '+petSpeaker();
@@ -259,7 +260,8 @@ function renderPetControls(view){
 }
 function editPetName(){
  const species=petView().species;if(!species)return;
- const form=$('pet-name-form'),input=$('pet-name-input');
+ const form=$('pet-name-form'),input=$('pet-name-input'),menu=$('world-drawer');
+ if(!menu.open){menu.dataset.naming='yes';menu.showModal();}
  form.dataset.species=species;form.hidden=false;
  input.value=state.petNames[species]||'';input.focus();
 }
@@ -278,7 +280,12 @@ $('hatch-sea').onclick=()=>{
  garden();editPetName();speak('feedback:hatch');
 };
 $('pet-name-button').onclick=editPetName;
-$('pet-name-cancel').onclick=()=>{$('pet-name-form').hidden=true;$('pet-name-button').focus();};
+function doneNaming(){
+ const menu=$('world-drawer');
+ if(menu.dataset.naming==='yes'){delete menu.dataset.naming;menu.close();if(!$('continue').hidden)$('continue').focus();else $('world-menu').focus();}
+ else $('pet-name-button').focus();
+}
+$('pet-name-cancel').onclick=()=>{$('pet-name-form').hidden=true;doneNaming();};
 $('pet-name-form').onsubmit=e=>{
  e.preventDefault();
  const species=petView().species;
@@ -287,7 +294,7 @@ $('pet-name-form').onsubmit=e=>{
  if(!change(s=>{if(name)s.petNames[species]=name;else delete s.petNames[species];}))return;
  e.currentTarget.hidden=true;garden();
  $('pet-name-status').textContent=name?name+' 이름을 지어 줬어요.':'기본 이름 한알로 돌아갔어요.';
- $('pet-name-button').focus();
+ doneNaming();
 };
 function shuffleWith(options,rng){
  const out=[...options];
@@ -546,6 +553,7 @@ function practiceMission(){
 }
 function openTab(next){
  tab=next;
+ document.body.dataset.tab=next;
  const playing=next==='play',wordQuiz=next==='word-quiz';
  $('pet-talk').hidden=!playing&&!wordQuiz;
  $('pet-story-talk').hidden=!playing;
@@ -1073,3 +1081,11 @@ if(assignMain(state))write();
 if(state.early.open&&state.early.trail){
  mode='trail';openTab('play');showTrail();
 }else nextStory();
+
+const drawer=$('world-drawer');
+$('drawer-pet').append(document.querySelector('.pet-caption'),$('pet-growth'),document.querySelector('.pet-controls'),$('pet-name-form'),$('pet-name-status'));
+$('drawer-footer').append(document.querySelector('main footer'));
+$('world-menu').addEventListener('click',()=>{if(!drawer.open) drawer.showModal();});
+drawer.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('button'))drawer.close();});
+drawer.addEventListener('close',()=>{delete drawer.dataset.naming;$('pet-name-form').hidden=true;});
+drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)drawer.close();}});

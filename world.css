@@ -1,0 +1,65 @@
+/* The forest is the play surface, not a card inside a web page. */
+:root{--world-ink:#3a2b19;--stone-ink:#493923;--world-max:680px}
+html{min-height:100%;background:#566c42}
+body{color:var(--world-ink);background:none;min-height:100svh;isolation:isolate}
+body::before{content:"";position:fixed;inset:0;z-index:-2;background:#9ca66e url('./hanal-forest-world.webp') center center / cover no-repeat;pointer-events:none}
+body[data-world="sea"]::before{background-color:#60aeb2;background-image:url('./hanal-sea-world.webp')}
+main{width:100%;max-width:var(--world-max);min-height:100svh;margin:auto;padding:0 max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column}
+.world-hud{padding-top:max(9px,env(safe-area-inset-top));margin:0;gap:8px;min-height:57px}
+.world-brand{flex:1;align-self:center;text-align:center;font:750 clamp(24px,7vw,40px)/1.15 'Noto Serif CJK KR',ui-serif,serif;color:#47351d;letter-spacing:-.08em;text-shadow:0 1px #fff3ce,1px 0 #fff3ce,-1px 0 #fff3ce,0 -1px #fff3ce}
+.header-actions{gap:5px}
+.charm,.header-actions .charm{border:0;margin:0;text-decoration:none;color:var(--stone-ink);box-shadow:inset 0 1px 2px #fff6d8,0 2px 3px #3d371f64;background:radial-gradient(ellipse at 35% 18%,#fcf1c9,#e9cf9e 91%);width:43px;height:43px;min-height:43px;display:grid;place-items:center;font-size:19px;padding:0;border-radius:47% 54% 48% 53%;font-weight:750}
+.header-actions .charm[aria-pressed=false]{opacity:.82;background:#d8caad}.header-actions .charm[aria-pressed=true]{background:radial-gradient(ellipse at 35% 18%,#fcf1c9,#e9cf9e 91%)}
+#habitat,.habitat[data-habitat="sea"]{display:contents;border:0;background:none;box-shadow:none}
+.pet-scene:not(.speaking){display:none}
+.pet-scene.speaking{min-height:0;flex:1;display:flex;flex-direction:column;background:none;border:0;gap:0;padding:0;justify-content:center;align-items:center}
+.pet-scene.speaking .scene-art{aspect-ratio:288/208;order:2;width:clamp(150px,60vw,270px);height:auto;max-width:calc(31svh * 288 / 208);margin:0;position:relative;border-radius:0;isolation:isolate;overflow:visible}
+.scene-art::before{content:"";position:absolute;bottom:3%;left:26%;width:48%;height:10%;border-radius:50%;background:#40322460;filter:blur(5px)}
+.pet-scene.speaking canvas{width:100%;height:100%;top:0;left:0;transform:none;position:relative;object-fit:contain;filter:drop-shadow(0 2px 2px #392d2160)}
+.pet-talk{order:1;width:min(100%,500px);margin:0 auto;padding:clamp(10px,2.3vh,21px) clamp(13px,5vw,31px);text-align:center;background:radial-gradient(ellipse at 30% 15%,#fff7d9,#f7e3b8);border:1px solid #b39053a8;border-radius:21% 20% 24% 18% / 19% 23% 19% 24%;box-shadow:0 2px 7px #3e352861,inset 0 1px 3px #fff5d2}
+.pet-talk::before{display:none}
+.pet-talk::after{content:"";position:absolute;left:calc(50% - 8px);bottom:-9px;width:15px;height:15px;transform:rotate(45deg) skew(-9deg,-9deg);border:solid #b39053a8;border-width:0 1px 1px 0;background:#f8e8be;z-index:1}
+.pet-talk .kicker,.route-focus{color:#665331;line-height:1.28;font-size:clamp(.62rem,2.8vw,.82rem)}
+.pet-talk h2{font-family:'Noto Serif CJK KR',ui-serif,serif;color:#432f1b;font-size:clamp(1.12rem,5.4vw,1.85rem);margin:3px 0}
+.pet-talk #prompt,.pet-talk #word-quiz-prompt{line-height:1.35;font-size:clamp(.81rem,3.6vw,1.03rem);color:#41321e}
+.pet-talk :is(#lesson-card,.lesson-card){background:#fff8e6b0;border-color:#caaa6f;margin-top:5px}
+.pet-talk .pet-work{margin:4px auto 0}
+:is(#play,#word-quiz){margin:0 auto 0;width:min(100%,510px);padding:0 0 2px;border:0;background:none}
+:is(#play,#word-quiz) .ghost{background:#faedca;color:#4f3b23;border:1px solid #a17e46;border-radius:23% 27% 28% 18% / 36% 40% 40% 38%;box-shadow:0 2px 3px #29231565;min-height:37px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(58px,24%),1fr));gap:6px;margin:6px 0}
+.choices:not(.dot-choices):has(button:nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))}
+.choices button,.choices button[aria-pressed=true]{background:radial-gradient(ellipse at 40% 17%,#f3e8c8,#ddc69c 74%,#c5af86);border:1px solid #725d3d99;border-radius:48% 52% 36% 41% / 57% 55% 27% 28%;box-shadow:0 2px 3px #241c136b,inset 0 1px 2px #ffedc2;color:#392e20;min-width:0;min-height:46px;padding:7px 5px 6px;line-height:1.18;overflow-wrap:anywhere;word-break:keep-all}
+.choices button:nth-child(2n){border-radius:56% 45% 45% 32% / 59% 52% 32% 26%}
+.choices button.correct{background:radial-gradient(#e9fad0,#b6d487);border-color:#3d632c}.choices button.try-again{background:#ffdeba;border-color:#a76046}
+.dot-choices button{min-height:clamp(45px,12vw,68px)}
+.answer-dots i{background:#533e28;box-shadow:0 1px #faf0d1;width:10px;height:10px}
+.answer-dots{gap:4px;grid-template-columns:repeat(2,10px)}
+#feedback,#word-quiz-feedback{min-height:0;width:fit-content;margin:4px auto 0;color:#38301e;font-size:.84rem;text-align:center}
+:is(#feedback,#word-quiz-feedback):not(:empty){padding:2px 10px;background:#fff3d7;border-radius:18px;box-shadow:0 1px 3px #40321b65}
+.primary{background:#385735;border-radius:19px;box-shadow:0 2px 3px #25251265;min-height:42px}
+:focus-visible{outline:3px solid #704519;outline-offset:3px}
+#world-drawer{width:min(calc(100% - 22px),510px);max-height:88svh;overflow:auto;color:var(--world-ink);padding:17px;border:1px solid #bd9e62;border-radius:17px;background:#fff1ce;box-shadow:0 8px 30px #24160c88}
+#world-drawer::backdrop{background:#24302187}
+.drawer-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.drawer-head button{min-width:40px;font-size:22px;padding:0}
+#world-drawer nav{margin:10px 0;grid-template-columns:1fr 1fr}
+#world-drawer h3{margin:11px 0 6px}
+#world-drawer .pet-caption,#world-drawer .pet-controls,#world-drawer .pet-name-form,#world-drawer #pet-growth{color:#332c1f;background:#fcf6e6;border-color:#dfcd9f}
+#world-drawer footer{padding-top:10px}
+#dex,#stages,#word-book,#diary{margin:10px 0;background:#fff7ddec;box-shadow:0 2px 8px #30231866;border:1px solid #aa8c58;border-radius:3px 17px 18px 4px}
+@media(min-width:740px){
+ body::before{background-size:auto 135%;background-position:center 59%;background-color:#8c9a69}
+ body[data-world="sea"]::before{background-color:#638f8e}
+ main{padding-inline:20px}
+}
+@media(max-height:620px){.pet-talk{padding-block:8px}.pet-scene.speaking .scene-art{max-width:calc(26svh * 288 / 208)}.world-hud{min-height:50px}.charm,.header-actions .charm{height:39px;width:39px;min-height:39px}.dot-choices button{min-height:45px}}
+@media(max-height:500px) and (orientation:landscape){
+ .pet-scene.speaking{flex-direction:row;gap:6px}.pet-scene.speaking .scene-art{order:0;max-width:23vw}
+ .pet-talk{margin:0}.pet-talk::after{display:none}.world-hud{max-width:510px;width:100%;margin:auto}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important}}
+.dot-choices button,.dot-choices button[aria-pressed=true]{background:linear-gradient(140deg,#fff4c754,#c3a68115),url('./hanal-stone.webp') center / 110% 140% no-repeat,radial-gradient(#e9dbb6,#d2bb90);box-shadow:0 3px 3px #36291d5c,inset 0 0 3px #ffeac3}
+.dot-choices button.correct{background:radial-gradient(#e9fad0,#b6d487)}.dot-choices button.try-again{background:#ffdeba}
+@media(min-height:695px) and (orientation:portrait){
+ body:is([data-tab="play"],[data-tab="word-quiz"]) main{padding-bottom:max(7svh,env(safe-area-inset-bottom))}
+ .pet-scene.speaking .scene-art{width:clamp(190px,75vw,340px);max-width:calc(32svh * 288 / 208)}
+}
