@@ -51,3 +51,40 @@ body[data-egg="true"] .scene-art::after{content:"";position:absolute;inset:-8% -
 .adult-sound :is(#sound,#hanal-bgm){min-height:39px;padding:6px 10px}
 @media(max-height:545px) and (orientation:portrait){#child-home-title{min-height:50px}.child-object{height:clamp(70px,17svh,124px)}.world-hud{min-height:45px}#world-menu.child-home-link{min-height:43px;width:58px}}
 @media(orientation:landscape) and (max-height:520px){.child-home-page{max-width:660px}.child-choices{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr;width:100%}.child-object{width:100%;height:clamp(74px,39svh,170px)}}
+
+/* Separate the grown-up controls from the small child-facing hatch prompt. */
+#world-drawer{width:min(calc(100% - 16px),490px);max-height:calc(100svh - 20px);padding:clamp(10px,3vw,20px);background:#fff4d8;border:2px solid #b8995e;box-shadow:0 11px 29px #24160c7d}
+#world-drawer .drawer-head{position:sticky;top:-1px;z-index:2;background:#fff4d8;padding:0 0 3px}
+#world-drawer .drawer-head button{min-width:44px;min-height:44px}
+#world-drawer .adult-group{padding:9px 10px;margin:8px 0 0;border:1px solid #e2ca9a;border-radius:12px;background:#fff9e8}
+#world-drawer .adult-group h3{font-size:1rem;margin:0 0 6px}
+#world-drawer nav{margin:0;gap:5px}
+#world-drawer nav button{min-height:44px;min-width:0;padding:5px 3px;white-space:normal;font-size:.85rem}
+#world-drawer :is(.pet-habitats,.pet-name-actions){gap:5px;flex-wrap:wrap}
+#world-drawer .adult-sound{display:grid;grid-template-columns:44px minmax(0,1fr) 44px minmax(0,1fr);gap:5px}
+#world-drawer .adult-sound button{min-height:44px;padding:4px}
+.adult-sound-label{font-size:.75rem;line-height:1.2;overflow-wrap:anywhere;color:#45311d}
+#world-drawer footer{padding:0;margin:0}
+#world-drawer #reset{min-height:44px;color:#772b22;border:1px solid #c88b79}
+.stage-resume{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 10px}
+.stage-resume .primary{min-height:44px;min-width:0;margin:0;flex:1 1 150px}
+#child-name-dialog{width:min(calc(100% - 24px),370px);max-height:calc(100svh - 20px);padding:19px clamp(12px,4vw,24px);overflow:auto;text-align:center;color:#422b18;background:#fff3d5;border:2px solid #bd9e62;border-radius:20px 26px 23px 30px;box-shadow:0 9px 25px #24160c80}
+#child-name-dialog::backdrop{background:#28332591}
+#child-name-title{font:900 clamp(1.08rem,6vw,1.43rem)/1.23 'Noto Serif CJK KR',ui-serif,serif;margin:0 0 9px;word-break:keep-all}
+#child-name-input{font:inherit;font-size:16px;width:100%;min-width:0;min-height:44px;padding:6px 9px;color:inherit;background:#fffdf4;border:1px solid #b79462;border-radius:7px}
+.child-name-actions{display:flex;gap:6px;margin-top:9px}
+.child-name-actions button{min-width:0;min-height:44px;flex:1;padding:6px 4px;color:#432b19;font-weight:800;border:0;background:var(--paint-plaque) center/100% 100% no-repeat}
+.child-name-actions button:disabled{opacity:.54}
+/* Tablet view keeps the same three places without a long vertical stack. */
+@media(min-width:740px) and (orientation:landscape){
+ .child-home-page{width:min(100%,1120px);max-width:none;grid-template-rows:minmax(65px,.38fr) minmax(235px,1fr) minmax(40px,.22fr);padding-inline:clamp(19px,4vw,56px)}
+ #child-home-title{width:min(53%,465px)}
+ .child-choices{width:100%;height:auto;max-height:none;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:1fr;align-items:center;gap:clamp(11px,2.7vw,40px)}
+ .child-object{width:100%;height:clamp(135px,26svh,260px)}
+ .child-place strong{font-size:clamp(20px,3vw,29px);padding:8px 19px 10px}
+}
+@media(min-width:650px) and (orientation:portrait){
+ .child-home-page{max-width:650px}
+ .child-object{width:clamp(248px,55vw,425px);height:clamp(155px,22svh,245px)}
+ .child-place strong{font-size:clamp(22px,4vw,32px)}
+}

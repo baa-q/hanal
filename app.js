@@ -266,11 +266,35 @@ function renderPetControls(view){
 }
 function editPetName(){
  const species=petView().species;if(!species)return;
- const form=$('pet-name-form'),input=$('pet-name-input'),menu=$('world-drawer');
- if(!menu.open){menu.dataset.naming='yes';menu.showModal();}
+ const form=$('pet-name-form'),input=$('pet-name-input');
  form.dataset.species=species;form.hidden=false;
  input.value=state.petNames[species]||'';input.focus();
 }
+function offerChildName(){
+ const species=petView().species,dialog=$('child-name-dialog');
+ if(!species||state.petNames[species]||dialog.open)return false;
+ cancelAutoNext();
+ dialog.dataset.species=species;
+ $('child-name-input').value='';$('child-name-save').disabled=true;
+ dialog.showModal();$('child-name-title').focus({preventScroll:true});
+ return true;
+}
+$('child-name-input').oninput=()=>{$('child-name-save').disabled=!cleanName($('child-name-input').value);};
+$('child-name-later').onclick=()=>$('child-name-dialog').close();
+$('child-name-dialog').addEventListener('close',()=>{
+ delete $('child-name-dialog').dataset.species;
+ if($('world-drawer').open)$('pet-name-button').focus({preventScroll:true});
+ else if(!$('continue').hidden)$('continue').focus({preventScroll:true});
+ else $('world-menu').focus({preventScroll:true});
+});
+$('child-name-form').onsubmit=e=>{
+ e.preventDefault();
+ const dialog=$('child-name-dialog'),species=dialog.dataset.species,name=cleanName($('child-name-input').value);
+ if(!name||species!==petView().species)return;
+ if(!change(s=>{s.petNames[species]=name;}))return;
+ garden();$('pet-name-status').textContent=name+' 이름을 지어 줬어요.';
+ dialog.close();
+};
 for(const habitat of ['island','sea'])$('pet-'+habitat).onclick=()=>{
  if(state.habitat===habitat)return;
  if(!change(s=>{s.habitat=habitat;}))return;
@@ -283,14 +307,10 @@ $('pet-choice').onchange=()=>{
 };
 $('hatch-sea').onclick=()=>{
  if(!change(hatchSea))return;
- garden();editPetName();speak('feedback:hatch');
+ garden();offerChildName();speak('feedback:hatch');
 };
 $('pet-name-button').onclick=editPetName;
-function doneNaming(){
- const menu=$('world-drawer');
- if(menu.dataset.naming==='yes'){delete menu.dataset.naming;menu.close();if(!$('continue').hidden)$('continue').focus();else $('world-menu').focus();}
- else $('pet-name-button').focus();
-}
+function doneNaming(){$('pet-name-button').focus();}
 $('pet-name-cancel').onclick=()=>{$('pet-name-form').hidden=true;doneNaming();};
 $('pet-name-form').onsubmit=e=>{
  e.preventDefault();
@@ -834,7 +854,8 @@ function choose(btn,value){
   $('hint-audio').hidden=false;
  }
  if(mode==='review'||mode==='trail'&&!state.early.open||mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent=mode==='trail'&&quiz.routeRev===4?'그림책 열기 →':'단계 고르기 →';
- $('continue').hidden=false;if(hatch&&mode==='story')editPetName();else $('continue').focus();
+ $('continue').hidden=false;const naming=hatch&&mode==='story'&&offerChildName();
+ if(!naming)$('continue').focus();
  const solvedMission=quiz;
  queueAutoNext($('continue'),()=>tab==='play'&&done&&quiz===solvedMission);
 }
@@ -1144,7 +1165,7 @@ $('child-play').addEventListener('click',()=>{
 $('child-book').addEventListener('click',()=>{childHome.close();if(tab!=='diary')openDiary(false);$('diary-title').focus();});
 $('child-grown').addEventListener('click',()=>{childHome.close();drawer.dataset.fromHome='yes';drawer.showModal();$('world-drawer-title').focus({preventScroll:true});});
 drawer.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('button')){delete drawer.dataset.fromHome;drawer.close();}});
-drawer.addEventListener('close',()=>{delete drawer.dataset.naming;$('pet-name-form').hidden=true;if(drawer.dataset.fromHome==='yes'){delete drawer.dataset.fromHome;showChildHome();}});
+drawer.addEventListener('close',()=>{$('pet-name-form').hidden=true;if(drawer.dataset.fromHome==='yes'){delete drawer.dataset.fromHome;showChildHome();}});
 drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)drawer.close();}});
 // Render the forest immediately on entry, then make it the active dialog
 // after the saved lesson is hydrated behind it. No playback until a tap.
