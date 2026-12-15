@@ -1146,3 +1146,7 @@ $('child-grown').addEventListener('click',()=>{childHome.close();drawer.dataset.
 drawer.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('button')){delete drawer.dataset.fromHome;drawer.close();}});
 drawer.addEventListener('close',()=>{delete drawer.dataset.naming;$('pet-name-form').hidden=true;if(drawer.dataset.fromHome==='yes'){delete drawer.dataset.fromHome;showChildHome();}});
 drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)drawer.close();}});
+// Render the forest immediately on entry, then make it the active dialog
+// after the saved lesson is hydrated behind it. No playback until a tap.
+if(childHome.open)childHome.close();
+showChildHome();
