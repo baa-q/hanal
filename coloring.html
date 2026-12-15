@@ -32,6 +32,14 @@ h1{font-size:clamp(1.55rem,4vw,2.35rem);letter-spacing:-.05em}
 .story-nav button{background:var(--accent-bg);border:1px solid #ceb9dc;border-radius:12px;min-height:44px;padding:0 8px;font-weight:750;font-size:.82rem}
 #page-number{font-size:.78rem;color:var(--muted);padding:0 6px}
 #picture svg{display:block;width:100%;height:auto;max-height:70dvh;min-height:0;touch-action:manipulation}
+#picture canvas{display:block;width:auto;max-width:100%;height:auto;max-height:68dvh;margin:auto;touch-action:manipulation;cursor:pointer;border-radius:10px}
+#picture canvas:focus-visible{outline:3px solid #754b8d;outline-offset:-4px}
+#picture[aria-busy=true]{min-height:clamp(156px,53vw,340px);display:grid;place-items:center;color:var(--muted);font-size:.85rem}
+#raster-keys:not([hidden]){display:flex;gap:4px;align-items:center;justify-content:center;margin-top:5px;flex-wrap:wrap}
+#raster-keys button{background:var(--white);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 8px;font-size:.76rem}
+#raster-selection{font-size:.76rem;color:var(--muted);padding:0 4px;text-align:center}
+@media(max-width:680px){#picture canvas{max-height:56dvh}}
+@media print{#raster-keys{display:none!important}#picture canvas{max-height:none}}
 #picture svg [data-part]{cursor:pointer;outline:none}
 #picture svg [data-part]:focus-visible{stroke:#9063b3;stroke-width:6}
 #picture svg [data-part]:active{opacity:.78}
@@ -53,26 +61,71 @@ dialog::backdrop{background:#291b3e66}
 dialog .tools button[value=reset]{background:#593d70;color:white}
 @media(max-width:680px){.workspace{grid-template-columns:minmax(0,1fr)}.panel{padding:9px 10px}.rail button,.tools button{font-size:.78rem}#palette{grid-template-columns:repeat(6,minmax(0,1fr));gap:3px}#picture svg{max-height:56dvh}.tools{margin-top:6px}}
 @media print{body,main,.board{margin:0;padding:0;background:white;border:0;box-shadow:none}.workspace{display:block}header,.rail,.panel,footer,dialog,.story-nav{display:none!important}#picture svg{width:100%;max-height:none}}
+
+/* One illustrated page at a time. Illustration and words are on the same paper. */
+.sr-only{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;padding:0!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#notice{top:0;left:0;min-height:0}
+.rail:focus-within{clip:auto!important;width:auto!important;height:auto!important;overflow:auto!important;position:static!important;margin:0!important;padding:3px!important}
+body{background:radial-gradient(ellipse at 5% 10%,#f8d7b7,transparent 50%),radial-gradient(ellipse at 91% 87%,#c3dccc,transparent 60%),#eddfca}
+main{width:min(100%,585px);min-height:100svh;max-width:none;margin:0 auto;padding:4px 9px max(4px,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+header{flex:0 0 auto;margin:0;padding:1px 3px 5px;min-height:31px}
+header .kicker{display:none}
+header h1{font-size:clamp(1rem,4vw,1.35rem);letter-spacing:-.055em}
+header a{font-size:.73rem}
+.workspace{flex:1;display:flex;flex-direction:column;gap:4px;align-items:stretch}
+.board{position:relative;display:grid;grid-template-areas:"art" "text" "nav";grid-template-rows:minmax(0,1fr) auto auto;gap:2px;min-width:0;flex:1;isolation:isolate;overflow:visible;padding:6px 7px 3px 10px;border:1px solid #cab493;border-radius:7px 15px 15px 7px;background:radial-gradient(ellipse at 85% -10%,#fff 0,transparent 45%),repeating-linear-gradient(10deg,#52321703 0 1px,transparent 1px 4px),#fff8e8;box-shadow:inset 4px 0 4px #ba8b4f28,3px 3px 0 #ead8b9,5px 5px 0 #dbc59f}
+.story{grid-area:text;text-align:center;padding:3px 9px 0}
+.story strong{font-size:.69rem;letter-spacing:.07em;color:#80654b}
+#story-line{font-size:clamp(.83rem,3.55vw,1.16rem);min-height:auto;max-width:30em;margin:1px auto 4px;font-weight:650;font-family:ui-serif,'Noto Serif CJK KR',serif;line-height:1.55;color:#433229}
+#picture{grid-area:art;display:grid;align-items:center;justify-items:center;min-height:0;min-width:0;padding:1px 0}
+#picture canvas,#picture svg{display:block;width:auto!important;height:auto;max-width:100%;max-height:min(62svh,590px);margin:0;object-fit:contain;border-radius:6px}
+#picture canvas{mix-blend-mode:multiply}
+#picture[aria-busy=true]{min-height:clamp(126px,45vw,270px)}
+.story-nav{grid-area:nav;gap:5px;padding:0 4px}
+.story-nav button{height:39px;min-height:39px;padding:0 8px;background:#f3e4cc;border:1px solid #dfc7a6;border-radius:9px;color:#5d452c}
+#page-number{color:#6f5540;letter-spacing:.12em}
+.panel{flex:0 0 auto;padding:3px 0 0;background:transparent;border:0;border-radius:0}
+#palette{gap:2px;grid-template-columns:repeat(12,minmax(0,1fr));padding:0 2px}
+.swatch{min-height:38px;min-width:0;padding:1px;border-radius:7px}
+.swatch span{width:25px;height:25px}
+.tools{gap:4px;margin:1px 2px 0}
+.tools button{min-height:37px;padding:0 6px;font-size:.78rem}
+#raster-help{position:absolute;z-index:1;top:8px;right:7px;padding:2px 5px;background:#fff9edee;border:1px solid #ead9c4;border-radius:8px;box-shadow:0 2px 3px #4028211a}
+#raster-help summary{cursor:pointer;min-height:28px;display:list-item;padding:3px 1px;font-size:.72rem;color:#634a36}
+#raster-help[open]{max-width:calc(100% - 18px);padding:3px 7px}
+#raster-keys button{min-height:32px}
+#raster-selection{padding:0 1px}
+@media(max-width:460px){#palette{grid-template-columns:repeat(6,minmax(0,1fr))}#picture svg,#picture canvas{max-height:calc(100svh - 269px)}}
+@media(max-height:590px) and (max-width:460px){main{padding-top:3px}.story{padding:1px 5px 0}#story-line{font-size:.81rem}.story-nav button{min-height:34px;height:34px}.swatch{min-height:32px}.swatch span{height:23px;width:23px}.tools button{min-height:33px}}
+@media print{main{min-height:0;width:auto}.workspace,.board{display:block;border:0;box-shadow:none}#picture canvas,#picture svg{width:100%!important;max-height:none}#raster-help{display:none!important}.story{text-align:center}}
 </style>
 </head>
 <body>
 <main>
 <header><div><p class="kicker">한알 놀이방</p><h1>한알 색칠동화책</h1></div><a href="./">‹ 한알로 돌아가기</a></header>
-<nav class="rail" id="pages" aria-label="색칠 그림 고르기"></nav>
+<nav class="rail sr-only" id="pages" aria-label="색칠 그림 고르기"></nav>
 <div class="workspace">
 <section class="board" aria-label="잃어버린 별 동화">
 <div class="story"><strong>잃어버린 별</strong><p id="story-line" aria-live="polite"></p></div>
 <div id="picture" aria-label="색칠 그림"></div>
-<div class="story-nav" aria-label="동화 넘기기"><button id="prev-page" type="button">‹ 앞 장</button><span id="page-number"></span><button id="next-page" type="button">다음 장 ›</button></div>
+<details id="raster-help" hidden><summary>칸 선택</summary>
+<div id="raster-keys" aria-label="그림의 색칠 칸 선택" hidden>
+<button type="button" id="raster-prev" aria-label="이전 색칠 칸">‹</button>
+<span id="raster-selection" aria-live="polite"></span>
+<button type="button" id="raster-next" aria-label="다음 색칠 칸">›</button>
+<button type="button" id="raster-paint">선택한 칸 칠하기</button>
+</div></details>
+<div class="story-nav" aria-label="동화 넘기기"><button id="prev-page" type="button">‹ 앞 장</button><span id="page-number" aria-live="polite"></span><button id="next-page" type="button">다음 장 ›</button></div>
 </section>
-<section class="panel" aria-labelledby="palette-heading"><h2 id="palette-heading">무슨 색으로 칠할까?</h2><p id="hint">색을 고르고 그림 안쪽을 톡!</p>
+<section class="panel" aria-labelledby="palette-heading"><h2 id="palette-heading" class="sr-only">색을 고르고 그림 안쪽을 톡!</h2>
 <div id="palette" aria-label="색 고르기"></div>
 <div class="tools"><button id="undo" type="button">↶ 되돌리기</button><button id="clear" type="button">다시 칠하기</button><button id="save" type="button">그림 저장</button></div>
-<p id="notice" role="status" aria-live="polite"></p></section>
+<p id="notice" class="sr-only" role="status" aria-live="polite"></p></section>
 </div>
-<footer>색칠한 그림은 이 브라우저에 저장돼요.</footer>
+<footer class="sr-only">색칠한 그림은 이 브라우저에 저장돼요.</footer>
 </main>
 <dialog id="confirm-clear"><p>이 그림을 처음부터 다시 칠할까요?</p><form method="dialog" class="tools"><button value="keep" autofocus>그대로 두기</button><button value="reset">지우기</button></form></dialog>
+<script src="./coloring-art.js?v=2"></script>
 <script>
 (() => {
 'use strict';
@@ -155,28 +208,167 @@ const story=[
  '거북이가 별을 꼭 안았어요. “고마워, 친구들아!” 그날 밤, 별이 친구들의 길을 밝혀 주었어요.'
 ];
 let current=0, color=colors[0][1], data={}; const undo=Object.create(null);
+const artwork=Array.isArray(globalThis.HanalColoringArt)?globalThis.HanalColoringArt:[];
+const rasterCache=new Map(),selectedIndices=Object.create(null);
+let activeRaster=null,viewToken=0,pendingRaster=false;
+const contextKey=()=>activeRaster?'raster:'+current:String(current);
+function imageFrom(source){
+ return new Promise((resolve,reject)=>{
+  const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;
+ });
+}
+function decodeArtwork(scene){
+ if(rasterCache.has(scene))return rasterCache.get(scene);
+ const asset=artwork[scene];
+ const loading=(async()=>{
+  if(!asset?.ink||!asset?.mask)throw Error('art unavailable');
+  const [inkImage,maskImage]=await Promise.all([imageFrom(asset.ink),imageFrom(asset.mask)]);
+  const w=inkImage.naturalWidth,h=inkImage.naturalHeight;
+  if(!w||!h||w*h>3000000||w!==maskImage.naturalWidth||h!==maskImage.naturalHeight)throw Error('invalid art dimensions');
+  const temp=document.createElement('canvas');temp.width=w;temp.height=h;
+  const c=temp.getContext('2d',{willReadFrequently:true});
+  c.drawImage(inkImage,0,0);
+  const base=c.getImageData(0,0,w,h);c.clearRect(0,0,w,h);c.drawImage(maskImage,0,0);
+  const mask=c.getImageData(0,0,w,h).data, ids=new Uint32Array(w*h), bounds=new Map(),src=base.data;
+  for(let i=0;i<ids.length;i++){
+   const p=i*4,id=mask[p+3]<128?0:(mask[p]<<16)|(mask[p+1]<<8)|mask[p+2];
+   ids[i]=id;
+   if(src[p+3]!==255){
+    const a=src[p+3]/255;for(let k=0;k<3;k++)src[p+k]=Math.round(src[p+k]*a+255*(1-a)); src[p+3]=255;
+   }
+   if(!id)continue;
+   const x=i%w,y=(i-x)/w,q=bounds.get(id);
+   if(q){q[0]=Math.min(q[0],x);q[1]=Math.min(q[1],y);q[2]=Math.max(q[2],x);q[3]=Math.max(q[3],y);}
+   else bounds.set(id,[x,y,x,y]);
+  }
+  const regionIds=[...bounds.keys()].sort((a,b)=>a-b);
+  if(!regionIds.length)throw Error('empty regions');
+  return {w,h,base,ids,bounds,regionIds,names:asset.regions||{}};
+ })().catch(()=>null);
+ rasterCache.set(scene,loading);return loading;
+}
+const regionName=(id)=>activeRaster?.names[id]||(current<3&&id===1?'바닷물':'색칠 칸 '+id);
+const regionAtCursor=()=>activeRaster?.regionIds[selectedIndices[current]||0];
+function updateRegionControls(){
+ const id=regionAtCursor();
+ $('raster-selection').textContent=id?regionName(id)+' ('+((selectedIndices[current]||0)+1)+'/'+activeRaster.regionIds.length+')':'';
+}
+function moveRegion(direction){
+ if(!activeRaster)return;
+ const l=activeRaster.regionIds.length;
+ selectedIndices[current]=((selectedIndices[current]||0)+direction+l)%l;
+ updateRegionControls();
+ status(regionName(regionAtCursor())+' 선택');
+ renderRaster(true);
+}
+function paintPixels(raster, target, f){
+ const base=raster.base.data, output=target.data, ids=raster.ids;
+ output.set(base);
+ const request=new Map();
+ for(const [id,hex] of Object.entries(f)){
+  if(!/^m[1-9][0-9]*$/.test(id)||!allowed.has(hex)||hex==='#ffffff')continue;
+  request.set(Number(id.slice(1)),[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]);
+ }
+ if(!request.size)return;
+ for(let i=0;i<ids.length;i++){
+  const fill=request.get(ids[i]);if(!fill)continue;
+  const p=i*4;
+  // Keep dark ink unchanged and preserve the drawing's paper texture and shading under the new color.
+  const l=.2126*base[p]+.7152*base[p+1]+.0722*base[p+2];
+  const mix=Math.max(0,Math.min(1,(l-42)/190));
+  for(let k=0;k<3;k++)output[p+k]=Math.round(base[p+k]*((1-mix)+mix*fill[k]/255));
+ }
+}
+function renderRaster(highlight=false){
+ const r=activeRaster,canvas=$('raster-canvas');if(!r||!canvas)return;
+ const c=canvas.getContext('2d');
+ const frame=c.createImageData(r.w,r.h);
+ paintPixels(r,frame,context());
+ c.putImageData(frame,0,0);
+ if(!highlight)return;
+ // The keyboard indicator never gets included in a PNG export.
+ const id=regionAtCursor(), box=r.bounds.get(id);if(!box)return;
+ c.save();c.fillStyle='#5e288b66';
+ for(let y=box[1];y<=box[3];y+=5){
+  for(let x=box[0];x<=box[2];x+=5){
+   if(r.ids[y*r.w+x]===id&&((x%15<5&&y%15<5)))c.fillRect(x,y,3,3);
+  }
+ }
+ c.restore();
+}
+function showRaster(scene,r){
+ activeRaster=r;
+ const canvas=document.createElement('canvas');
+ canvas.id='raster-canvas';canvas.width=r.w;canvas.height=r.h;canvas.tabIndex=0;
+ canvas.setAttribute('role','group');
+ canvas.setAttribute('aria-label',scene[0]+' 색칠 그림. 화살표로 칸 선택, 엔터로 색칠.');
+  $('raster-help').hidden=false;
+ canvas.addEventListener('click',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=Math.min(r.w-1,Math.max(0,Math.floor((e.clientX-rect.left)/rect.width*r.w)));
+  const y=Math.min(r.h-1,Math.max(0,Math.floor((e.clientY-rect.top)/rect.height*r.h)));
+  const id=r.ids[y*r.w+x];if(!id)return;
+  selectedIndices[current]=r.regionIds.indexOf(id);
+  updateRegionControls();paintPart('m'+id,regionName(id));renderRaster();
+ });
+ canvas.addEventListener('keydown',e=>{
+  const sign=['ArrowRight','ArrowDown'].includes(e.key)?1:['ArrowLeft','ArrowUp'].includes(e.key)?-1:0;
+  if(sign){e.preventDefault();moveRegion(sign);}
+  else if(e.key==='Enter'||e.key===' '){e.preventDefault();applySelected();}
+ });
+ canvas.addEventListener('blur',()=>renderRaster());
+ $('picture').replaceChildren(canvas);$('raster-keys').hidden=false;
+ updateRegionControls();renderRaster();
+}
+function applySelected(){
+ const id=regionAtCursor();if(id)paintPart('m'+id,regionName(id));
+}
+$('raster-prev').onclick=()=>moveRegion(-1);
+$('raster-next').onclick=()=>moveRegion(1);
+$('raster-paint').onclick=applySelected;
 try{const parsed=JSON.parse(localStorage.getItem(key)||'{}');if(parsed&&typeof parsed==='object'&&!Array.isArray(parsed))data=parsed;}catch{}
 const status=t=>{$('notice').textContent=t;};
 function persist(){try{localStorage.setItem(key,JSON.stringify(data));return true;}catch{return false;}}
-function context(){const row=data[current];if(!row||typeof row!=='object'||Array.isArray(row))data[current]={};return data[current];}
-function bump(){ $('undo').disabled=!(undo[current]?.length);$('clear').disabled=!Object.keys(context()).length; }
+function context(){const id=contextKey(),row=data[id];if(!row||typeof row!=='object'||Array.isArray(row))data[id]={};return data[id];}
+function bump(){const id=contextKey();$('undo').disabled=pendingRaster||!(undo[id]?.length);$('clear').disabled=pendingRaster||!Object.keys(context()).length;$('save').disabled=pendingRaster; }
+function showFallback(scene){
+ activeRaster=null;
+ const f=context();
+ const background=part('rect','sky',current<3?'바닷물':'하늘','x="12" y="12" width="396" height="315" rx="22"').replace('stroke="#514052" stroke-width="4"','stroke="#e2d5db" stroke-width="2"');
+ $('picture').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 338" width="420" height="338" aria-label="'+scene[0]+' 색칠 그림"><rect x="0" y="0" width="420" height="338" fill="#fff"/>'+background+scene[2]+'</svg>';
+ $('picture').querySelectorAll('[data-part]').forEach(el=>{if(allowed.has(f[el.dataset.part]))el.setAttribute('fill',f[el.dataset.part]);});
+}
 function draw(){
- const scene=scenes[current],f=context();
+ const scene=scenes[current],token=++viewToken;
+ activeRaster=null;
  $('story-line').textContent=story[current];$('page-number').textContent=(current+1)+' / '+scenes.length;
  $('prev-page').disabled=current===0;
  $('next-page').textContent=current===scenes.length-1?'처음부터 읽기':'다음 장 ›';
  $('pages').querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)));
- $('picture').setAttribute('aria-label',scene[0]+' 색칠 그림');
- $('picture').innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 338" width="420" height="338" aria-label="'+scene[0]+' 색칠 그림"><rect x="0" y="0" width="420" height="338" fill="#fff"/><rect x="12" y="12" width="396" height="315" rx="22" fill="none" stroke="#e2d5db" stroke-width="2"/>'+scene[2]+'</svg>';
- $('picture').querySelectorAll('[data-part]').forEach(el=>{if(allowed.has(f[el.dataset.part]))el.setAttribute('fill',f[el.dataset.part]);});
+ $('picture').setAttribute('aria-label',scene[0]+' 색칠 그림');$('raster-keys').hidden=true;
+ $('raster-help').hidden=true;$('raster-help').open=false;
+ pendingRaster=!!artwork[current];
+ if(!pendingRaster){showFallback(scene);bump();return;}
+ $('picture').setAttribute('aria-busy','true');$('picture').textContent='그림을 불러오는 중이에요.';
  bump();
+ decodeArtwork(current).then(r=>{
+  if(token!==viewToken)return;
+  pendingRaster=false;$('picture').removeAttribute('aria-busy');
+  if(r)showRaster(scene,r);else showFallback(scene);
+  bump();
+ });
 }
-function paint(el){
- const f=context(),k=el.dataset.part,old=f[k]||'#ffffff'; if(old===color)return;
- (undo[current]??=[]).push({...f});
+function paintPart(k,name,el){
+ const f=context(),old=f[k]||'#ffffff'; if(old===color)return;
+ (undo[contextKey()]??=[]).push({...f});
  if(color==='#ffffff')delete f[k]; else f[k]=color;
- el.setAttribute('fill',color);bump();
- status(persist()?(color==='#ffffff'?'색을 지웠어요.':el.getAttribute('aria-label')+'에 색을 칠했어요.'):'이 브라우저에서는 자동 저장이 안 돼요.');
+ if(el)el.setAttribute('fill',color);else renderRaster();
+ bump();
+ status(persist()?(color==='#ffffff'?'색을 지웠어요.':name+'에 색을 칠했어요.'):'이 브라우저에서는 자동 저장이 안 돼요.');
+}
+function paint(el){paintPart(el.dataset.part,el.getAttribute('aria-label'),el);}
+function repaint(){
+ if(activeRaster)renderRaster();else showFallback(scenes[current]);bump();
 }
 function turn(i){current=i;status('');draw();}
 $('prev-page').onclick=()=>{if(current>0)turn(current-1);};
@@ -192,24 +384,31 @@ colors.forEach(([name,c])=>{
 });
 $('picture').addEventListener('click',event=>{const el=event.target.closest('[data-part]');if(el)paint(el);});
 $('picture').addEventListener('keydown',event=>{const el=event.target.closest('[data-part]');if(el&&(event.key==='Enter'||event.key===' ')){event.preventDefault();paint(el);}});
-$('undo').onclick=()=>{const previous=undo[current]?.pop();if(!previous)return;data[current]=previous;draw();persist();status('한 번 되돌렸어요.');};
+$('undo').onclick=()=>{const id=contextKey(),previous=undo[id]?.pop();if(!previous)return;data[id]=previous;repaint();persist();status('한 번 되돌렸어요.');};
 $('clear').onclick=()=>{const d=$('confirm-clear');if(typeof d.showModal==='function'){d.returnValue='keep';d.showModal();}else if(confirm('이 그림을 정말 지울까요?'))clear();};
 function clear(){
- (undo[current]??=[]).push({...context()});data[current]={};draw();persist();status('이 그림만 지웠어요.');
+ const id=contextKey();(undo[id]??=[]).push({...context()});data[id]={};repaint();persist();status('이 그림만 지웠어요.');
 }
 $('confirm-clear').addEventListener('close',()=>{if($('confirm-clear').returnValue==='reset')clear();});
 $('save').onclick=async()=>{
- const button=$('save'), scene=scenes[current];button.disabled=true;
- const blob=new Blob([new XMLSerializer().serializeToString($('picture').querySelector('svg'))],{type:'image/svg+xml;charset=utf-8'});
- const svgURL=URL.createObjectURL(blob);
+ const button=$('save'), scene=scenes[current],raster=activeRaster,f={...context()};button.disabled=true;
+ let svgURL=null;
  try{
-  const img=new Image();img.src=svgURL;await img.decode();
-  const canvas=document.createElement('canvas');canvas.width=1260;canvas.height=1014;canvas.getContext('2d').drawImage(img,0,0,1260,1014);
+  const canvas=document.createElement('canvas');
+  if(raster){
+   canvas.width=raster.w;canvas.height=raster.h;
+   const c=canvas.getContext('2d'),frame=c.createImageData(raster.w,raster.h);
+   paintPixels(raster,frame,f);c.putImageData(frame,0,0);
+  }else{
+   const blob=new Blob([new XMLSerializer().serializeToString($('picture').querySelector('svg'))],{type:'image/svg+xml;charset=utf-8'});
+   svgURL=URL.createObjectURL(blob);const img=await imageFrom(svgURL);
+   canvas.width=1260;canvas.height=1014;canvas.getContext('2d').drawImage(img,0,0,1260,1014);
+  }
   const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));if(!png)throw Error('PNG');
   const url=URL.createObjectURL(png),a=document.createElement('a');a.href=url;a.download='한알-색칠동화책-'+scene[0]+'.png';
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),8000);status('그림을 PNG로 저장했어요.');
  } catch {status('저장하지 못했어요. 다시 눌러 보세요.');}
- finally{URL.revokeObjectURL(svgURL);button.disabled=false;}
+ finally{if(svgURL)URL.revokeObjectURL(svgURL);bump();}
 };
 draw();
 })();
