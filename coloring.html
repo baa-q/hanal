@@ -136,11 +136,28 @@ header a.story-icon{width:60px;height:51px;box-shadow:none;border:0;background:u
  .swatch span{height:30px}
  #picture::after{display:none}
 }
+
+#color-read-again{
+ position:relative;isolation:isolate;align-self:flex-start;min-height:49px;min-width:108px;
+ margin:0 2px 0 0;padding:4px 11px 3px 38px;border:0;background:none;box-shadow:none;
+ color:#52331d;font-size:.82rem;font-weight:800;white-space:nowrap;-webkit-tap-highlight-color:transparent;
+}
+#color-read-again::before{
+ content:"";position:absolute;inset:0 auto 0 -4px;width:47px;
+ background:var(--guide-bell) center/contain no-repeat;pointer-events:none;
+}
+#color-read-again::after{
+ content:"";position:absolute;z-index:-1;inset:9px -3px 8px 22px;
+ background:var(--guide-plaque) center/100% 100% no-repeat;pointer-events:none;
+}
+#color-read-again[data-reading]::before{filter:drop-shadow(0 0 4px #ebb949);transform:rotate(-9deg)}
+#color-read-again:active{transform:scale(.96)}
 </style>
 <link rel="stylesheet" href="./color-tray.css?v=2"><link rel="stylesheet" href="./hanal-type.css?v=2"></head>
 <body>
 <main>
-<header><h1 class="sr-only">한알 색칠동화책</h1><a class="story-icon" href="./" aria-label="한알로 돌아가기" title="한알의 숲으로 돌아가기"><span class="sr-only">한알의 숲으로 돌아가기</span></a></header>
+<header><h1 class="sr-only">한알 색칠동화책</h1><a class="story-icon" href="./" aria-label="한알로 돌아가기" title="한알의 숲으로 돌아가기"><span class="sr-only">한알의 숲으로 돌아가기</span></a><button id="color-read-again" type="button" aria-label="이 장 다시 듣기" title="이 장 다시 듣기">다시 듣기</button></header>
+<p id="color-read-status" class="sr-only" role="status"></p>
 <nav class="rail sr-only" id="pages" aria-label="색칠 그림 고르기"></nav>
 <div class="workspace">
 <section class="board" aria-label="잃어버린 별 동화">
@@ -281,6 +298,40 @@ const story=[
  '거북이가 별을 꼭 안았어요. “고마워, 친구들아!” 그날 밤, 별이 친구들의 길을 밝혀 주었어요.'
 ];
 let current=0, color=colors[0][1], data={}; const undo=Object.create(null);
+// One recording per page, composed of narrator and animal dialogue. Start
+// the first recording on a tap; page turns then continue the read-along.
+const readButton=$('color-read-again'),readStatus=$('color-read-status');
+let colorNarration=null,readAlong=false;
+function stopReading(){
+ const active=colorNarration;colorNarration=null;
+ if(active){active.pause();active.removeAttribute('src');active.load();}
+ readButton.removeAttribute('data-reading');
+ globalThis.HanalBgm?.narration(false);
+}
+function readCurrentPage(){
+ stopReading();
+ if(document.visibilityState==='hidden')return;
+ const page=current,audio=new Audio();
+ colorNarration=audio;
+ audio.src=new URL('./color-story-'+(page+1)+'.mp3?v=1',document.baseURI).href;
+ globalThis.HanalBgm?.narration(true);
+ readButton.setAttribute('data-reading','');
+ const finish=(failed)=>{
+  if(audio!==colorNarration)return;
+  stopReading();
+  if(failed)readStatus.textContent='소리가 안 나면 다시 듣기를 한 번 더 눌러 주세요.';
+ };
+ audio.addEventListener('ended',()=>finish(false),{once:true});
+ audio.addEventListener('error',()=>finish(true),{once:true});
+ audio.play().then(()=>{
+  if(audio!==colorNarration)return;
+  readStatus.textContent=(page+1)+'장을 읽어요.';
+ },()=>finish(true));
+}
+readButton.addEventListener('click',()=>{readAlong=true;readCurrentPage();});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopReading();});
+window.addEventListener('pagehide',stopReading);
+
 const oldArtwork=Array.isArray(globalThis.HanalColoringArt)?globalThis.HanalColoringArt:[];
 const newArtwork=Array.isArray(globalThis.HanalColoringArtV2)?globalThis.HanalColoringArtV2:[];
 const whiteArtwork=Array.isArray(globalThis.HanalColoringArtWhite)?globalThis.HanalColoringArtWhite:[];
@@ -638,7 +689,7 @@ function paint(el){paintPart(el.dataset.part,el.getAttribute('aria-label'),el);}
 function repaint(){
  if(activeRaster)renderRaster();else showFallback(scenes[current]);bump();
 }
-function turn(i){current=i;status('');draw();}
+function turn(i){const changed=i!==current;current=i;status('');draw();if(changed&&readAlong)readCurrentPage();}
 $('prev-page').onclick=()=>{if(current>0)turn(current-1);};
 $('next-page').onclick=()=>turn((current+1)%scenes.length);
 scenes.forEach(([name,icon],i)=>{
