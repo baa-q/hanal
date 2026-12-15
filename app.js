@@ -760,15 +760,14 @@ function queueAutoNext(button,stillCurrent){
 let done=false, stamp=null, startedAudio=false, mainHeard=false, mainVisual=false;
 const hearingPrompts=new Set(['quiz:consonant','quiz:vowel','lesson:simple','lesson:hard-single','lesson:hard-double','listen-only:vowel']);
 const needsHearing=q=>!!q&&(q.dots||q.gift||hearingPrompts.has(q.narration));
-const answersLocked=()=>needsHearing(quiz)&&!mainHeard&&!mainVisual;
+const canUseVisualMain=()=>needsHearing(quiz)&&!mainHeard&&!mainVisual;
 function mainListenControls(){
- const locked=answersLocked();
- $('listen').textContent=state.muted?'소리 켜고 듣기':locked||!startedAudio?'들어 보기':'다시 듣기';
- $('listen-visual').hidden=!locked||done;
- for(const b of $('choices').children)b.disabled=locked;
+ const hasQuietOption=canUseVisualMain();
+ $('listen').textContent=state.muted?'소리 켜고 듣기':hasQuietOption||!startedAudio?'들어 보기':'다시 듣기';
+ $('listen-visual').hidden=!hasQuietOption||done;
 }
 function visualMainQuestion(){
- if(!answersLocked()||done)return;
+ if(!canUseVisualMain()||done)return;
  audioRequest++;stopSound();mainVisual=true;
  const word=quiz.dots?[...quiz.id].join(' · '):quiz.mark||quiz.word||quiz.learn;
  fillLessonCard({...quiz,card:word});
@@ -845,7 +844,6 @@ window.addEventListener('storage',event=>{
 });
 
 function choose(btn,value){
- if(answersLocked())return;
  if(done){sayChoice(value);return;}
  const latest=current();
  if(stamp.epoch!==latest.epoch || (mode==='story' && (stamp.at!==latest.at || stamp.word!==latest.word||stamp.course!==latest.course||stamp.early!==latest.early.position))||
@@ -854,6 +852,8 @@ function choose(btn,value){
   if(mode==='practice')nextPractice();else if(mode==='chapter')showChapter();else if(mode==='trail')showTrail();else if(mode==='review')stageMenu();else nextStory();
   return;
  }
+ // Answer taps take priority over question narration and invalidate any pending audio callbacks.
+ audioRequest++;stopSound();
  const right=quiz.seq?quiz.seq[assembled.length]:quiz.answer;
  const key=quiz.check?attemptKey(quiz):null;
  if(key&&!state.early.tries[key]){
@@ -941,7 +941,7 @@ function playQuestion(fromButton=false){
  const q=quiz,narration=q.narration,visual=mainVisual;
  if(!speak(audioClip(narration)?narration:q.prompt,true,q.tail||[],{
   complete:()=>{if(tab!=='play'||quiz!==q||mainVisual!==visual||done)return;mainHeard=true;mainListenControls();},
-  failed:()=>{if(tab==='play'&&quiz===q&&answersLocked())$('feedback').textContent='소리가 안 나면 글자로 풀어 봐요.';}
+  failed:()=>{if(tab==='play'&&quiz===q&&canUseVisualMain())$('feedback').textContent='소리가 안 나면 글자로 풀어 봐요.';}
  }))return;
  startedAudio=true;mainListenControls();
 }
@@ -1018,22 +1018,21 @@ function newWordDeck(previous){
  if(ordered.length>1&&ordered[0]===previous)[ordered[0],ordered[1]]=[ordered[1],ordered[0]];
  return ordered;
 }
-function wordQuizLocked(){return wordRound&&!wordRound.reading&&!wordRound.heard&&!wordRound.solved;}
+function canUseVisualWord(){return wordRound&&!wordRound.reading&&!wordRound.heard&&!wordRound.solved;}
 function wordQuizSoundButton(){
- $('word-quiz-listen').textContent=state.muted?'소리 켜고 듣기':wordQuizLocked()?'들어 보기':'다시 듣기';
- $('word-quiz-visual').hidden=!wordQuizLocked();
- for(const b of $('word-quiz-choices').children)b.disabled=!!wordQuizLocked();
+ $('word-quiz-listen').textContent=state.muted?'소리 켜고 듣기':canUseVisualWord()?'들어 보기':'다시 듣기';
+ $('word-quiz-visual').hidden=!canUseVisualWord();
 }
 function playWordQuiz(fromButton=false){
  if(!wordRound||tab!=='word-quiz'||state.muted&&(!fromButton||!unmuteReading()))return;
  const current=wordRound;
  speak('library:'+current.entry.word,false,[],{
   complete:()=>{if(tab==='word-quiz'&&wordRound===current){current.heard=true;wordQuizSoundButton();}},
-  failed:()=>{if(tab==='word-quiz'&&wordRound===current&&wordQuizLocked())$('word-quiz-feedback').textContent='소리가 안 나면 그림으로 풀어 봐요.';}
+  failed:()=>{if(tab==='word-quiz'&&wordRound===current&&canUseVisualWord())$('word-quiz-feedback').textContent='소리가 안 나면 그림으로 풀어 봐요.';}
  });
 }
 function visualWordQuestion(){
- if(!wordQuizLocked())return;
+ if(!canUseVisualWord())return;
  audioRequest++;stopSound();wordRound.reading=true;wordRound.options=wordOptions(wordRound.entry,true);
  renderWordQuiz();$('word-quiz-title').focus({preventScroll:true});
 }
@@ -1086,8 +1085,9 @@ function wordOptions(entry,reading){
 }
 
 function selectWordQuiz(option){
- if(!wordRound||wordQuizLocked())return;
+ if(!wordRound)return;
  if(wordRound.solved){sayChoice(option.word);return;}
+ audioRequest++;stopSound();
  const firstTry=!wordRound.selected;
  wordRound.selected=option;
  const right=option===wordRound.entry;
