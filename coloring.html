@@ -153,7 +153,7 @@ header a.story-icon{width:60px;height:51px;box-shadow:none;border:0;background:u
 #color-read-again[data-reading]::before{filter:drop-shadow(0 0 4px #ebb949);transform:rotate(-9deg)}
 #color-read-again:active{transform:scale(.96)}
 </style>
-<link rel="stylesheet" href="./color-tray.css?v=2"><link rel="stylesheet" href="./hanal-type.css?v=2"></head>
+<link rel="stylesheet" href="./color-tray.css?v=2"><link rel="stylesheet" href="./hanal-type.css?v=2"><link rel="stylesheet" href="./hanal-touch.css?v=1"><script defer src="./hanal-touch.js?v=1"></script></head>
 <body>
 <main>
 <header><h1 class="sr-only">한알 색칠동화책</h1><a class="story-icon" href="./" aria-label="한알로 돌아가기" title="한알의 숲으로 돌아가기"><span class="sr-only">한알의 숲으로 돌아가기</span></a><button id="color-read-again" type="button" aria-label="이 장 다시 듣기" title="이 장 다시 듣기">다시 듣기</button></header>
@@ -215,7 +215,7 @@ header a.story-icon{width:60px;height:51px;box-shadow:none;border:0;background:u
 <script src="./coloring-art-v2.js?v=2"></script>
 <script src="./coloring-art-white.js?v=1"></script>
 <script src="./coloring-art-smooth.js?v=1"></script>
-<script src="./coloring-art-handink.js?v=1"></script>
+<script src="./coloring-art-handink.js?v=2"></script>
 <script>
 (() => {
 'use strict';
@@ -351,8 +351,9 @@ function imageFrom(source){
   const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;
  });
 }
+const LOCKED_PUPIL=255;
 function decodeArtwork(scene,edition){
- const legacy=edition==='old',white=edition==='handink'||edition==='smooth'||edition==='white';
+ const legacy=edition==='old',white=edition==='handink'||edition==='smooth'||edition==='white',maskedPupils=edition==='handink';
  const cacheKey=edition+':'+scene;
  if(rasterCache.has(cacheKey))return rasterCache.get(cacheKey);
  const asset=editions[edition][scene];
@@ -372,7 +373,7 @@ function decodeArtwork(scene,edition){
    if(src[p+3]!==255){
     const a=src[p+3]/255;for(let k=0;k<3;k++)src[p+k]=Math.round(src[p+k]*a+255*(1-a)); src[p+3]=255;
    }
-   if(!id)continue;
+   if(!id||(maskedPupils&&id===LOCKED_PUPIL))continue;
    areas.set(id,(areas.get(id)||0)+1);
    const x=i%w,y=(i-x)/w,q=bounds.get(id);
    if(q){q[0]=Math.min(q[0],x);q[1]=Math.min(q[1],y);q[2]=Math.max(q[2],x);q[3]=Math.max(q[3],y);}
@@ -424,7 +425,7 @@ function decodeArtwork(scene,edition){
    }
    if(best)grouped.set(id,best);
   }
-  return {w,h,base,ids,bounds,regionIds,broad,grouped,names,legacy,edition,white};
+  return {w,h,base,ids,bounds,regionIds,broad,grouped,names,legacy,edition,white,maskedPupils};
  })().catch(()=>null);
  rasterCache.set(cacheKey,loading);return loading;
 }
@@ -452,7 +453,8 @@ function paintPixels(raster, target, f){
  }
  if(!request.size)return;
  for(let i=0;i<ids.length;i++){
-  const id=ids[i],direct=request.get(id),fill=direct||request.get(raster.grouped.get(id));if(!fill)continue;
+  const id=ids[i];if(raster.maskedPupils&&id===LOCKED_PUPIL)continue;
+  const direct=request.get(id),fill=direct||request.get(raster.grouped.get(id));if(!fill)continue;
   const p=i*4;
   // Keep dark ink unchanged; grouped details take a lighter wash than their parent.
   const l=.2126*base[p]+.7152*base[p+1]+.0722*base[p+2];
@@ -535,7 +537,9 @@ function hitRaster(r,event,canvas){
  if(px<0||px>=plan.W||py<0||py>=plan.H)return 0;
  const x=sourceAt(plan.xaxis,px,r.w),y=sourceAt(plan.yaxis,py,r.h);
  const actionable=id=>r.broad.has(id)?id:r.grouped.get(id)||0;
- let id=actionable(r.ids[y*r.w+x]);if(id)return id;
+ const directId=r.ids[y*r.w+x];
+ if(r.maskedPupils&&directId===LOCKED_PUPIL)return 0;
+ let id=actionable(directId);if(id)return id;
  // Ink around a nearby big target is forgiving at a child's fingertip.
  for(let d=2;d<=Math.round(r.w*.02);d+=2){
   for(let i=0;i<12;i++){
