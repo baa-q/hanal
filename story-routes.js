@@ -76,9 +76,72 @@
   return {id,title,icon,train,check,focus,initials:allowed,lines,rev:3};
  }
  const newPacks=Object.fromEntries(rows.map(row=>{const p=prepare(...row);return [p.id,p];}));
- function get(id,rev){return rev===3?newPacks[id]:legacy.get(id,rev);}
+ // These two explicitly tested initials per route are actual trained-word
+ // onsets. Their union covers all nineteen onsets, including the tense five.
+ const compactFocus={
+  meadow:'ㄱㅃ',wetlands:'ㄸㅎ',family:'ㄴㅇ',market:'ㅁㅂ',craft:'ㄷㅆ',forest:'ㅌㄲ',
+  coast:'ㅅㄹ',travel:'ㅋㅊ',kitchen:'ㅍㅉ',basket:'ㅈㅍ',shore:'ㅁㄹ',room:'ㅂㄴ'
+ };
+ const flatVowel=c=>'ㅗㅛㅜㅠㅡ'.includes(c);
+ function shapesFor(syllables,letters){
+  const vowels=[...new Set(syllables.map(c=>legacy.parts(c)[1]))], combos=[];
+  for(let a=0;a<vowels.length;a++)for(let b=a+1;b<vowels.length;b++)for(let c=b+1;c<vowels.length;c++){
+   const shapes=[vowels[a],vowels[b],vowels[c]],suitable=syllables.filter(x=>shapes.includes(legacy.parts(x)[1]));
+   if(shapes.some(flatVowel)&&shapes.some(v=>!flatVowel(v))&&suitable.length>=4&&
+      letters.every(l=>suitable.some(x=>legacy.parts(x)[0]===l)))combos.push(shapes);
+  }
+  return combos;
+ }
+ const compactPacks=Object.fromEntries(Object.values(newPacks).map(p=>{
+  const letters=[...compactFocus[p.id]],syllables=[...new Set(p.train.flatMap(w=>[...w]))];
+  const shapeOptions=shapesFor(syllables,letters);
+  if(!shapeOptions.length)throw new Error('No short introduction for '+p.id);
+  return [p.id,{...p,rev:4,letters,syllables,shapeOptions}];
+ }));
+ function get(id,rev){return rev===4?compactPacks[id]:rev===3?newPacks[id]:legacy.get(id,rev);}
+ function compactLesson(pack,shuffle,forTrail){
+  const words=shuffle(pack.train,'gift'),heard=shuffle(pack.train,'sound-pool');
+  const short=heard.reduce((a,b)=>b.length<a.length?b:a),long=heard.reduce((a,b)=>b.length>a.length?b:a);
+  const priority=[...new Set([short,long,...heard])];
+  const sounds=shuffle(priority.slice(0,4),'sound-order');
+  const shapes=shuffle(pack.shapeOptions,'shape-set')[0];
+  const syllables=shuffle(pack.syllables.filter(c=>shapes.includes(legacy.parts(c)[1])),'compact-joins');
+  const primary=pack.letters.map(c=>syllables.find(s=>legacy.parts(s)[0]===c));
+  const joins=[...primary];
+  for(const shape of shapes){
+   if(!joins.some(c=>legacy.parts(c)[1]===shape))joins.push(syllables.find(c=>legacy.parts(c)[1]===shape));
+  }
+  joins.push(...syllables.filter(c=>!joins.includes(c)).slice(0,4-joins.length));
+  return [
+   ...sounds.map(value=>({kind:'sound',unit:1,value})),
+   ...shuffle(pack.letters,'letter-cards').map(value=>({kind:'cards',unit:2,value,shapes})),
+   ...shuffle(shapes,'vowel-cards').map(value=>({kind:'cards',unit:2,value,shapes})),
+   ...shuffle(joins,'join-order').map(value=>({kind:'combine',unit:3,value,shapes})),
+   ...words.map(value=>({kind:'gift',unit:4,value})),
+   ...shuffle(pack.train,'read').map(value=>({kind:'read',unit:5,value})),
+   {kind:'check',unit:5,value:pack.check[0]},
+   ...(forTrail?compactEnd():[])
+  ];
+ }
+ // Keep the saved course coordinate system from earlier versions; in v4 the
+ // next pointer steps over one plain coda exercise and one vowel exercise.
+ const omittedCourse=new Set([C.specs.read.n+C.specs.simple.n+2,C.total-C.specs.sentence.n-1]);
+ function nextCourse(index,rev){
+  const subsequent=Math.min(index+1,C.total);
+  return rev===4&&omittedCourse.has(subsequent)?subsequent+1:subsequent;
+ }
+ function compactEnd(){
+  const items=[];
+  for(let cursor=C.specs.read.n;cursor<C.total;cursor=nextCourse(cursor,4)){
+   const [kind,index]=C.linear(cursor);
+   items.push(kind==='sentence'?{kind:'sentence',unit:9,value:index}:
+    {kind:'advanced',unit:C.order.indexOf(kind)+5,value:[kind,index]});
+  }
+  return items;
+ }
  function lesson(pack,shuffle,forTrail=false){
   if(pack.rev<3)return legacy.lesson(pack,shuffle);
+  if(pack.rev===4)return compactLesson(pack,shuffle,forTrail);
   const words=shuffle(pack.train,'gift'),min=Math.min(...words.map(w=>w.length)),max=Math.max(...words.map(w=>w.length));
   const short=words.find(w=>w.length===min),long=words.find(w=>w!==short&&w.length===max);
   const syllables=[...new Set([...words,...pack.check].flatMap(w=>[...w]))];
@@ -122,5 +185,5 @@
   const id=shuffle(deck.length?deck:keys)[0];
   return {id, history:[...(unused.length?seen:[]),id]};
  }
- root.HanalTrail=Object.freeze({...legacy,extra,newPacks,get,lesson,sentenceQuestion,initials,openSyllable,requirements,candidates,draw});
+ root.HanalTrail=Object.freeze({...legacy,extra,newPacks,compactPacks,get,lesson,nextCourse,sentenceQuestion,initials,openSyllable,requirements,candidates,draw});
 })(globalThis);

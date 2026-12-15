@@ -24,22 +24,22 @@ const vowels=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟ�
 const voices='아 야 어 여 오 요 우 유 으 이 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
 const sounds=[...names,...voices], all=[...cons,...vowels], label=c=>sounds[all.indexOf(c)];
 const words=[['바나나','🍌'],['나비','🦋'],['나무','🌳'],['바다','🌊'],['고구마','🍠']];
-const newEarly=()=>({version:3,position:0,main:null,history:[],trail:null,open:false,recent:[],checks:{},tries:{}});
+const newEarly=()=>({version:4,position:0,main:null,history:[],trail:null,open:false,recent:[],checks:{},tries:{}});
 const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,course:0,marks:{},vocab:{},diary:[],muted:false,species:null,growth:null,habitat:'island',seaSpecies:null,seaStart:0,islandChoice:null,seaChoice:null,petNames:{},early:newEarly()});
 const validNew=id=>Object.hasOwn(routes.newPacks,id);
 const validPack=id=>validNew(id)||Object.hasOwn(routes.packs,id);
 function loadEarly(raw,at){
  const base=newEarly();
- if(!raw||typeof raw!=='object')return {...base,version:at===0?3:0};
+ if(!raw||typeof raw!=='object')return {...base,version:at===0?4:0};
  const cleanTrail=validPack(raw.trail?.pack)&&typeof raw.trail?.cycle==='string'&&Number.isInteger(raw.trail?.position)&&raw.trail.position>=0 ?
-  {pack:raw.trail.pack,cycle:raw.trail.cycle.slice(0,60),position:raw.trail.position,rev:validNew(raw.trail.pack)?3:(raw.trail.rev===2?2:1)}:null;
+  {pack:raw.trail.pack,cycle:raw.trail.cycle.slice(0,60),position:raw.trail.position,rev:validNew(raw.trail.pack)?(raw.trail.rev===4?4:3):(raw.trail.rev===2?2:1)}:null;
  const checks={};
  for(const id of [...Object.keys(routes.packs),...Object.keys(routes.newPacks)]){
   const check=raw.checks?.[id];
   if(check&&/^\d{4}-\d{2}-\d{2}$/.test(check.day))checks[id]=check;
  }
  const tries=Object.fromEntries(Object.entries(raw.tries||{}).filter(([key,value])=>key.length<130&&(value==='alone'||value==='retry')).slice(-100));
- return {version:at===0&&!raw.position?3:([1,2,3].includes(raw.version)?raw.version:0),main:validNew(raw.main)?raw.main:null,
+ return {version:at===0&&!raw.position?4:([1,2,3,4].includes(raw.version)?raw.version:0),main:validNew(raw.main)?raw.main:null,
   history:Array.isArray(raw.history)?[...new Set(raw.history.filter(validNew))].slice(-Object.keys(routes.newPacks).length):[],position:Number.isInteger(raw.position)&&raw.position>=0?raw.position:0,
   trail:cleanTrail,open:!!cleanTrail&&raw.open===true,checks,tries,
   recent:Array.isArray(raw.recent)?[...new Set(raw.recent.filter(validPack))].slice(-Object.keys(routes.newPacks).length):[]};
@@ -384,12 +384,12 @@ function wordMission(w,turn){
 }
 const oldRouteKeys=Object.keys(routes.packs),routeKeys=Object.keys(routes.newPacks);
 function assignMain(s){
- if(s.early.version!==3||s.early.main)return false;
+ if(s.early.version<3||s.early.main)return false;
  const {id,history}=routes.draw(routeKeys,s.early.history,shuffled);
  s.early.main=id;s.early.history=history;
  return true;
 }
-function mainPack(){return state.early.version===3?(state.early.main||routeKeys[0]):seededShuffle(oldRouteKeys,'route:main')[0];}
+function mainPack(){return state.early.version>=3?(state.early.main||routeKeys[0]):seededShuffle(oldRouteKeys,'route:main')[0];}
 function routeItems(id,cycle,rev=2){
  return routes.lesson(routes.get(id,rev),(xs,part)=>seededShuffle(xs,'route:'+id+':'+cycle+':'+part),cycle!=='main');
 }
@@ -421,17 +421,18 @@ function routeQuestion(desc,pack,index,isReview=false){
  let q;
  if(desc.kind==='sound')q=countQuestion(desc.value);
  else if(desc.kind==='cards'){
-  const consonant=cons.includes(desc.value),group=consonant?(pack.rev===3?pack.initials:introCons):(pack.rev===3?pack.focus.filter(x=>vowels.includes(x)):introVowels);
+  const consonant=cons.includes(desc.value),group=consonant?(pack.rev>=3?pack.initials:introCons):(pack.rev===4?desc.shapes:pack.rev===3?pack.focus.filter(x=>vowels.includes(x)):introVowels);
   q=cardQuestion(desc.value,group);
  }else if(desc.kind==='combine'){
   const bits=routes.parts(desc.value).join('');
-  const taught=pack.focus.filter(c=>cons.includes(c));
-  const shapes=pack.focus.filter(c=>vowels.includes(c));
+  const taught=pack.rev===4?pack.letters:pack.focus.filter(c=>cons.includes(c));
+  const shapes=pack.rev===4?desc.shapes:pack.focus.filter(c=>vowels.includes(c));
   q=combineQuestion(bits,[...new Set([...taught,bits[0]])],[...new Set([...shapes,bits[1]])]);
  }else if(desc.kind==='gift')q=wordMission(desc.value,index);
  else if(desc.kind==='sentence')q=routes.sentenceQuestion(pack,desc.value,shuffled);
+ else if(desc.kind==='advanced')q=storyLesson(desc.value[0],desc.value[1],pack,state.early.trail?.cycle);
  else q=readRouteWord(desc,pack,isReview);
- return {...q,route:pack.id,routeRev:pack.rev,unit:desc.unit,routeFocus:pack.rev===3&&desc.unit<=2?pack.initials:null,step:desc.kind==='sentence'?q.step:q.step+' · '+pack.icon+' '+pack.title};
+ return {...q,route:pack.id,routeRev:pack.rev,unit:desc.unit,routeFocus:pack.rev>=3&&desc.unit<=2?pack.initials:null,step:['sentence','advanced'].includes(desc.kind)?q.step:q.step+' · '+pack.icon+' '+pack.title};
 }
 function showTrail(){
  const active=state.early.trail;
@@ -447,7 +448,7 @@ function startTrail(resume=false){
    const history=s.early.recent.length?s.early.recent:[mainPack()].filter(validNew);
    const {id:pack,history:seen}=routes.draw(routeKeys,history,shuffled);
    s.early.recent=seen;
-   s.early.trail={pack,cycle:Date.now().toString(36)+Math.random().toString(36).slice(2),position:0,rev:3};
+   s.early.trail={pack,cycle:Date.now().toString(36)+Math.random().toString(36).slice(2),position:0,rev:4};
   }
   s.early.open=true;
  }))return;
@@ -457,7 +458,7 @@ function startReview(){
  const id=pendingReview();if(!id)return;
  if(state.early.open)change(s=>{s.early.open=false;});
  mode='review';chapter=null;openTab('play');
- const pack=routes.get(id,validNew(id)?3:(state.early.checks[id].rev||1));
+ const pack=routes.get(id,state.early.checks[id].rev||(validNew(id)?3:1));
  showMission(routeQuestion({kind:'check',unit:5,value:pack.check[1]},pack,0,true));playQuestion();
  $('play-title').setAttribute('tabindex','-1');$('play-title').focus();
 }
@@ -521,13 +522,13 @@ function showChapter(){
  if(kind==='gift')return showMission(wordMission(draw(HangulCourse.open),index));
  if(advanced)return showMission(HangulCourse.question(kind,group,draw(HangulCourse.groups[kind][group]),shuffled));
 }
-function storyLesson(kind,index){
+function storyLesson(kind,index,alternate=null,cycle='main'){
  const groups=HangulCourse.layout[kind],group=groups?.[index]??0;
  const offset=groups?groups.slice(0,index).filter(x=>x===group).length:index;
- const linked=state.early.version===3?routes.get(mainPack(),3):null;
+ const linked=alternate||(state.early.version>=3?routes.get(mainPack(),state.early.version):null);
  if(linked&&kind==='sentence')return routes.sentenceQuestion(linked,index,shuffled);
  const pool=linked?routes.candidates(kind,group,linked.initials):HangulCourse.groups[kind][group];
- const shuffledPool=seededShuffle(pool,kind+':'+group);
+ const shuffledPool=seededShuffle(pool,(alternate?'trail:'+alternate.id+':'+cycle+':':'')+kind+':'+group);
  const seen=new Set();
  const ordered=linked?shuffledPool.filter(row=>{
   const word=row.word||row[0];if(seen.has(word))return false;seen.add(word);return true;
@@ -803,7 +804,7 @@ function choose(btn,value){
    else if(mode==='chapter'&&chapter.advanced)earnGrowth(s,lessonGrowth(chapter.kind,quiz));
    else if(mode==='practice'&&quiz.mark)earnGrowth(s,'letters:'+quiz.mark);
   }
-  if(mode==='story'){if(s.at<8)s.at++;else if(s.word<5){s.word++;s.fed++;}else s.course=Math.min(s.course+1,HangulCourse.total);}
+  if(mode==='story'){if(s.at<8)s.at++;else if(s.word<5){s.word++;s.fed++;}else s.course=routes.nextCourse(s.course,s.early.version);}
   if(!wasHatched&&mode==='story'&&s.at===8)finishHatching(s);
   advanced=true;
  });
@@ -830,7 +831,7 @@ function choose(btn,value){
   $('feedback').textContent=blind?'혼자 읽었구나! 잘했어.':'다시 읽어서 찾아냈구나!';
   $('hint-audio').hidden=false;
  }
- if(mode==='review'||mode==='trail'&&!state.early.open||mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent='단계 고르기 →';
+ if(mode==='review'||mode==='trail'&&!state.early.open||mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent=mode==='trail'&&quiz.routeRev===4?'그림책 열기 →':'단계 고르기 →';
  $('continue').hidden=false;if(hatch&&mode==='story')editPetName();else $('continue').focus();
  const solvedMission=quiz;
  queueAutoNext($('continue'),()=>tab==='play'&&done&&quiz===solvedMission);
@@ -843,7 +844,7 @@ $('continue').onclick=()=>{
  cancelAutoNext();
  if(mode==='practice')nextPractice();
  else if(mode==='review'){stageMenu();return;}
- else if(mode==='trail'){if(!state.early.open){stageMenu();return;}showTrail();playQuestion();}
+ else if(mode==='trail'){if(!state.early.open){if(quiz.routeRev===4){openDiary(false,quiz.route);narrateBook();$('diary-title').focus();}else stageMenu();return;}showTrail();playQuestion();}
  else if(mode==='chapter'){
   if(++chapter.index>=chapter.end){stageMenu();return;}
   showChapter();playQuestion();
@@ -1088,10 +1089,10 @@ function renderDiary(){
  if(!rows.length){const li=document.createElement('li');li.className='book-empty';li.textContent='아직 이야기가 없어요.';rows.push(li);}
  $('diary-entries').replaceChildren(...rows);
 }
-function openDiary(narrate){
+function openDiary(narrate,trailPack=null){
  audioRequest++;stopSound();mode='story';chapter=null;
- const linked=!narrate&&state.early.version===3&&state.course>=HangulCourse.total;
- bookPage={place:linked?'story-'+mainPack():null,action:null,saved:false};
+ const linked=trailPack||(!narrate&&state.early.version>=3&&state.course>=HangulCourse.total?mainPack():null);
+ bookPage={place:linked?'story-'+linked:null,action:null,saved:false};
  openTab('diary');$('diary-status').textContent='';renderBook();renderDiary();
  if(narrate){$('diary-title').focus();narrateBook();}
 }

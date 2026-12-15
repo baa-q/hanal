@@ -59,6 +59,9 @@ main[data-habitat=land] #picture{background:radial-gradient(ellipse at 50% 30%,#
 #raster-help{position:absolute;z-index:3;top:56px;right:12px;max-width:calc(100% - 24px);text-align:right}
 #raster-help summary{display:list-item;cursor:pointer;color:#664d33;background:#fff3d8db;border-radius:11px;font-size:.69rem;padding:7px}
 #raster-help[open]{background:var(--light);border-radius:11px;box-shadow:0 4px 12px #68472443;padding:5px}
+#art-version:not([hidden]){display:block;min-height:40px;margin:4px 0 2px auto;padding:0 9px;border:1px solid #e1c69b;border-radius:8px;background:#fff8e4;font-size:.78rem}
+#raster-help[open] #raster-keys:not([hidden]){display:flex}
+#raster-help:not([open]) #raster-keys{display:none!important}
 #raster-keys:not([hidden]){display:flex;gap:4px;align-items:center;justify-content:center;margin-top:5px;flex-wrap:wrap}
 #raster-keys button{background:#fff8e4;border:1px solid #e1c69b;border-radius:8px;min-height:36px;padding:0 8px;font-size:.76rem}
 #raster-selection{font-size:.76rem;color:var(--muted);padding:0 4px;text-align:center}
@@ -79,7 +82,8 @@ dialog .tools button[value=reset]{background:#725134;color:white}
 <section class="board" aria-label="잃어버린 별 동화">
 <div id="picture" aria-label="색칠 그림"></div>
 <div class="story"><strong>잃어버린 별</strong><p id="story-line" aria-live="polite"></p></div>
-<details id="raster-help" hidden><summary>칸 선택</summary>
+<details id="raster-help" hidden><summary>그림 메뉴</summary>
+<button id="art-version" type="button" hidden>이전 그림 보기</button>
 <div id="raster-keys" aria-label="그림의 색칠 칸 선택" hidden>
 <button type="button" id="raster-prev" aria-label="이전 색칠 칸">‹</button>
 <span id="raster-selection" aria-live="polite"></span>
@@ -97,6 +101,7 @@ dialog .tools button[value=reset]{background:#725134;color:white}
 </main>
 <dialog id="confirm-clear"><p>이 그림을 처음부터 다시 칠할까요?</p><form method="dialog" class="tools"><button value="keep" autofocus>그대로 두기</button><button value="reset">지우기</button></form></dialog>
 <script src="./coloring-art.js?v=2"></script>
+<script src="./coloring-art-v2.js?v=1"></script>
 <script>
 (() => {
 'use strict';
@@ -179,18 +184,23 @@ const story=[
  '거북이가 별을 꼭 안았어요. “고마워, 친구들아!” 그날 밤, 별이 친구들의 길을 밝혀 주었어요.'
 ];
 let current=0, color=colors[0][1], data={}; const undo=Object.create(null);
-const artwork=Array.isArray(globalThis.HanalColoringArt)?globalThis.HanalColoringArt:[];
+const oldArtwork=Array.isArray(globalThis.HanalColoringArt)?globalThis.HanalColoringArt:[];
+const newArtwork=Array.isArray(globalThis.HanalColoringArtV2)?globalThis.HanalColoringArtV2:[];
+const hasNewArtwork=newArtwork.some(item=>item?.ink&&item?.mask);
+let wantLegacy=!hasNewArtwork;
 const rasterCache=new Map(),selectedIndices=Object.create(null);
 let activeRaster=null,viewToken=0,pendingRaster=false;
-const contextKey=()=>activeRaster?'raster:'+current:String(current);
+const contextKey=()=>activeRaster?(activeRaster.legacy?'raster:':'raster-v2:')+current:String(current);
+const cursorKey=()=>contextKey();
 function imageFrom(source){
  return new Promise((resolve,reject)=>{
   const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;
  });
 }
-function decodeArtwork(scene){
- if(rasterCache.has(scene))return rasterCache.get(scene);
- const asset=artwork[scene];
+function decodeArtwork(scene,legacy){
+ const cacheKey=(legacy?'old:':'new:')+scene;
+ if(rasterCache.has(cacheKey))return rasterCache.get(cacheKey);
+ const asset=(legacy?oldArtwork:newArtwork)[scene];
  const loading=(async()=>{
   if(!asset?.ink||!asset?.mask)throw Error('art unavailable');
   const [inkImage,maskImage]=await Promise.all([imageFrom(asset.ink),imageFrom(asset.mask)]);
@@ -216,7 +226,7 @@ function decodeArtwork(scene){
   // This print run leaves the shark's broad body plain. Soften only the marked
   // decoration strokes in the preview/export; keep its silhouette, existing
   // public region IDs, rocks, sand and seaweed.
-  if(scene===0&&w===620&&h===578){
+  if(legacy&&scene===0&&w===620&&h===578){
    const marks=[
     [283,78,13,13],[320,59,23,16],[348,76,13,13],[415,96,21,12],
     [376,111,17,12],[405,130,9,8],[435,119,18,12],[467,115,15,12],
@@ -259,20 +269,20 @@ function decodeArtwork(scene){
    }
    if(best)grouped.set(id,best);
   }
-  return {w,h,base,ids,bounds,regionIds,broad,grouped,names};
+  return {w,h,base,ids,bounds,regionIds,broad,grouped,names,legacy};
  })().catch(()=>null);
- rasterCache.set(scene,loading);return loading;
+ rasterCache.set(cacheKey,loading);return loading;
 }
 const regionName=(id)=>activeRaster?.names[id]||(current<3&&id===1?'바닷물':'색칠 칸 '+id);
-const regionAtCursor=()=>activeRaster?.regionIds[selectedIndices[current]||0];
+const regionAtCursor=()=>activeRaster?.regionIds[selectedIndices[cursorKey()]||0];
 function updateRegionControls(){
  const id=regionAtCursor();
- $('raster-selection').textContent=id?regionName(id)+' ('+((selectedIndices[current]||0)+1)+'/'+activeRaster.regionIds.length+')':'';
+ $('raster-selection').textContent=id?regionName(id)+' ('+((selectedIndices[cursorKey()]||0)+1)+'/'+activeRaster.regionIds.length+')':'';
 }
 function moveRegion(direction){
  if(!activeRaster)return;
  const l=activeRaster.regionIds.length;
- selectedIndices[current]=((selectedIndices[current]||0)+direction+l)%l;
+ selectedIndices[cursorKey()]=((selectedIndices[cursorKey()]||0)+direction+l)%l;
  updateRegionControls();
  status(regionName(regionAtCursor())+' 선택');
  renderRaster(true);
@@ -291,8 +301,13 @@ function paintPixels(raster, target, f){
   const p=i*4;
   // Keep dark ink unchanged; grouped details take a lighter wash than their parent.
   const l=.2126*base[p]+.7152*base[p+1]+.0722*base[p+2];
-  const mix=Math.max(0,Math.min(1,(l-42)/190))*(direct?1:.69);
-  for(let k=0;k<3;k++)output[p+k]=Math.round(base[p+k]*((1-mix)+mix*fill[k]/255));
+  // Portrait illustrations use their luminance as the new wash texture.
+  // Existing pastel hues do not turn a new palette choice into a blended hue.
+  const mix=Math.max(0,Math.min(1,(l-42)/(raster.legacy?190:108)))*(direct?1:.69);
+  for(let k=0;k<3;k++){
+   const tint=raster.legacy?base[p+k]*fill[k]/255:Math.min(1,(l+21)/255)*fill[k];
+   output[p+k]=Math.round(base[p+k]*(1-mix)+tint*mix);
+  }
  }
 }
 let displayPlan=null;
@@ -318,17 +333,24 @@ function renderRaster(highlight=false){
    for(let x=regionBox[0];x<=regionBox[2];x+=5)if(r.ids[y*r.w+x]===id&&x%15<5&&y%15<5)off.fillRect(x,y,3,3);
   }
  }
- const scale=Math.min(W/r.w,H/r.h),w=Math.round(r.w*scale),h=Math.min(H,Math.round(r.h*scale*1.2));
+ const scale=Math.min(W/r.w,H/r.h),w=Math.round(r.w*scale),h=Math.min(H,Math.round(r.h*scale*(r.legacy?1.2:1)));
  const dx=Math.floor((W-w)/2),dy=Math.round((H-h)*.45);
- displayPlan={W,H,dx,dy,w,h};
+ const below=H-dy-h;
+ const pad=(space)=>r.legacy?1:Math.min(60,Math.max(1,Math.round(space*r.h/h)));
+ const topBand=pad(dy),bottomBand=pad(below);
+ displayPlan={W,H,dx,dy,w,h,below,topBand,bottomBand};
  const c=canvas.getContext('2d');c.clearRect(0,0,W,H);
- // Carry the foreground paper/water to the page edges; don't crop rocks or plants.
+ // Reflect nearby paper grain to the portrait canvas edges instead of stretching a single row.
  if(dx>0){
   c.drawImage(displaySource,0,0,1,r.h,0,dy,dx,h);
   c.drawImage(displaySource,r.w-1,0,1,r.h,dx+w,dy,W-dx-w,h);
  }
- if(dy>0)c.drawImage(displaySource,0,0,r.w,1,0,0,W,dy);
- if(dy+h<H)c.drawImage(displaySource,0,r.h-1,r.w,1,0,dy+h,W,H-dy-h);
+ if(dy>0){
+  c.save();c.translate(0,dy);c.scale(1,-1);c.drawImage(displaySource,0,0,r.w,topBand,0,0,W,dy);c.restore();
+ }
+ if(below>0){
+  c.save();c.translate(0,H);c.scale(1,-1);c.drawImage(displaySource,0,r.h-bottomBand,r.w,bottomBand,0,0,W,below);c.restore();
+ }
  c.drawImage(displaySource,0,0,r.w,r.h,dx,dy,w,h);
 }
 function hitRaster(r,event,canvas){
@@ -336,7 +358,10 @@ function hitRaster(r,event,canvas){
  const rect=canvas.getBoundingClientRect();
  const px=(event.clientX-rect.left)/rect.width*plan.W,py=(event.clientY-rect.top)/rect.height*plan.H;
  const x=Math.max(0,Math.min(r.w-1,Math.floor((px-plan.dx)*r.w/plan.w)));
- const y=Math.max(0,Math.min(r.h-1,Math.floor((py-plan.dy)*r.h/plan.h)));
+ let sourceY=(py-plan.dy)*r.h/plan.h;
+ if(py<plan.dy)sourceY=(plan.dy-py)/plan.dy*plan.topBand;
+ else if(py>=plan.dy+plan.h&&plan.below>0)sourceY=r.h-1-(py-plan.dy-plan.h)/plan.below*plan.bottomBand;
+ const y=Math.max(0,Math.min(r.h-1,Math.floor(sourceY)));
  const actionable=id=>r.broad.has(id)?id:r.grouped.get(id)||0;
  let id=actionable(r.ids[y*r.w+x]);if(id)return id;
  // Ink around a nearby big target is forgiving at a child's fingertip.
@@ -355,10 +380,14 @@ function showRaster(scene,r){
  canvas.id='raster-canvas';canvas.width=r.w;canvas.height=r.h;canvas.tabIndex=0;
  canvas.setAttribute('role','group');
  canvas.setAttribute('aria-label',scene[0]+' 색칠 그림. 화살표로 칸 선택, 엔터로 색칠.');
-  $('raster-help').hidden=false;
+ $('raster-help').hidden=false;
+ const version=$('art-version');
+ version.hidden=!(hasNewArtwork&&oldArtwork.length);
+ version.textContent=wantLegacy?'새 그림 보기':'이전 그림 보기';
+ version.title=wantLegacy?'새 그림에 따로 저장된 색칠을 열어요.':'전에 했던 색칠을 그대로 열어요.';
  canvas.addEventListener('click',e=>{
   const id=hitRaster(r,e,canvas);if(!id)return;
-  selectedIndices[current]=r.regionIds.indexOf(id);
+  selectedIndices[cursorKey()]=r.regionIds.indexOf(id);
   updateRegionControls();paintPart('m'+id,regionName(id));renderRaster();
  });
  canvas.addEventListener('keydown',e=>{
@@ -373,6 +402,11 @@ function showRaster(scene,r){
 function applySelected(){
  const id=regionAtCursor();if(id)paintPart('m'+id,regionName(id));
 }
+$('art-version').onclick=()=>{
+ if(!hasNewArtwork||!oldArtwork.length)return;
+ wantLegacy=!wantLegacy;draw();
+ status(wantLegacy?'이전 그림을 열어요. 색칠한 내용은 남아 있어요.':'새 그림을 열어요.');
+};
 $('raster-prev').onclick=()=>moveRegion(-1);
 $('raster-next').onclick=()=>moveRegion(1);
 $('raster-paint').onclick=applySelected;
@@ -400,11 +434,13 @@ function draw(){
  $('pages').querySelectorAll('button').forEach((button,i)=>button.setAttribute('aria-pressed',String(i===current)));
  $('picture').setAttribute('aria-label',scene[0]+' 색칠 그림');$('raster-keys').hidden=true;
  $('raster-help').hidden=true;$('raster-help').open=false;
- pendingRaster=!!artwork[current];
+ const page=current,legacy=wantLegacy;
+ pendingRaster=!!(legacy?oldArtwork[page]:(newArtwork[page]||oldArtwork[page]));
  if(!pendingRaster){showFallback(scene);bump();return;}
  $('picture').setAttribute('aria-busy','true');$('picture').textContent='그림을 불러오는 중이에요.';
  bump();
- decodeArtwork(current).then(r=>{
+ decodeArtwork(page,legacy).then(async r=>{
+  if(!r&&!legacy&&oldArtwork[page])r=await decodeArtwork(page,true);
   if(token!==viewToken)return;
   pendingRaster=false;$('picture').removeAttribute('aria-busy');
   if(r)showRaster(scene,r);else showFallback(scene);
