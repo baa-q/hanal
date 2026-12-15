@@ -30,3 +30,50 @@
 #world-drawer summary:focus-visible,#world-drawer button:focus-visible{outline:2px solid #496341;outline-offset:1px}
 #world-drawer #reset{background:#f8e3c5;border-color:#b57961}
 @media(max-width:360px){#world-drawer summary{min-height:58px;grid-template-columns:38px minmax(0,1fr) 20px}.adult-spot{width:36px;height:40px}}
+
+/* The heading receives dialog focus for an announcement, but is not a control. */
+#world-drawer-title:focus{outline:none;box-shadow:none}
+/* Programmatically focused headings announce the page without drawing a button-like box. */
+:is(h1,h2,h3)[tabindex="-1"]:focus{outline:none;box-shadow:none}
+#child-grown{
+ min-width:90px;min-height:44px;padding:5px 12px 6px;
+ background:var(--paint-plaque) center / 100% 78% no-repeat;
+ border:0;border-radius:0;box-shadow:none;text-decoration:none;
+ font-weight:850;color:#492b16;
+}
+#child-grown:focus-visible{outline:2px dashed #684320;outline-offset:-2px}
+body[data-world="sea"] #child-home{background:#62a7a4 url('./hanal-sea-world.webp') center/cover no-repeat}
+body[data-world="sea"] #child-home::backdrop{background:#62a7a4}
+body[data-world="sea"] #child-play .child-object{background-image:url('./watercolor-sea-home.webp?v=1')}
+body[data-world="sea"] #child-home-title{font-size:clamp(1.5rem,7vw,2.35rem)}
+#world-drawer .pet-habitats button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:5px}
+#world-drawer .pet-habitats button[aria-pressed=true]{color:#294019;filter:none}
+#world-drawer .pet-habitats button[aria-pressed=true]::after{
+ content:"✓";display:grid;place-items:center;width:18px;height:18px;
+ border-radius:50%;background:#3f5d32;color:#fffbed;font-size:12px;line-height:1;
+}
+#world-drawer #pet-choice-wrap{display:block;margin:10px 0 0;color:#4a321e}
+#world-drawer #pet-choice-wrap[hidden]{display:none!important}
+#pet-choice-label{margin:0 0 5px;font-size:.91rem;font-weight:850}
+#world-drawer #pet-choice{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0}
+#world-drawer #pet-choice button{
+ display:grid;position:relative;place-items:center;align-content:center;gap:2px;min-width:0;min-height:63px;margin:0;padding:3px 2px;
+ background:var(--paint-plaque) center bottom / 100% 23px no-repeat;border:0;border-radius:6px;box-shadow:none;
+ color:#4b321e;font:850 clamp(.65rem,2.65vw,.79rem)/1.1 system-ui,sans-serif;white-space:normal;
+}
+#world-drawer #pet-choice button[aria-pressed=true]{background-color:#e1e9ba99;box-shadow:inset 0 0 0 1px #799052}
+#world-drawer #pet-choice button[aria-pressed=true]::after{
+ content:"✓";position:absolute;top:3px;right:3px;display:grid;place-items:center;width:15px;height:15px;
+ border-radius:50%;background:#3f5d32;color:#fffbed;font-size:10px;line-height:1;
+}
+.friend-paint{
+ display:block;width:41px;height:41px;background:url('./watercolor-choice.webp?v=1') 0 0/287px 41px no-repeat;
+}
+[data-friend="duck"] .friend-paint{background-position:-41px 0}
+[data-friend="turtle"] .friend-paint{background-position:-82px 0}
+[data-friend="shark"] .friend-paint{background-position:-123px 0}
+[data-friend="clownfish"] .friend-paint{background-position:-164px 0}
+[data-friend="pufferfish"] .friend-paint{background-position:-205px 0}
+[data-habitat="sea"] [data-friend=""] .friend-paint{background-position:-246px 0}
+[data-habitat="island"] [data-friend=""] .friend-paint{background:var(--paint-egg) center/contain no-repeat}
+#child-grown,#world-drawer :is(button,summary){-webkit-tap-highlight-color:transparent}

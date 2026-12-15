@@ -1,0 +1,40 @@
+/* Six watercolor pans on each row of a shallow wooden paint box. */
+.palette-tray{
+ display:block;width:min(100%,390px);padding:3px 5px;margin:0 auto 2px;
+ border:1px solid #ab8150;border-radius:11px 13px 12px 11px;
+ background:var(--grain),repeating-linear-gradient(2deg,#88512412 0 1px,transparent 1px 5px),linear-gradient(172deg,#e9c991,#d4a876 48%,#edd5a6 95%);
+ box-shadow:inset 0 1px 0 #fff4d5,inset 0 0 0 3px #f6e1ac6e,0 2px 0 #9a6b48,0 3px 5px #77523435;
+}
+#palette{
+ display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:0;
+}
+#palette .swatch{
+ min-height:44px;min-width:0;padding:3px;display:grid;place-items:center;
+ background:none;border:0;border-radius:8px;touch-action:manipulation;
+}
+#palette .swatch span{
+ width:min(100%,38px);max-width:none;height:28px;border:0;
+ border-radius:6px 7px 6px 5px;
+ background-image:var(--grain),radial-gradient(ellipse at 30% 24%,#ffffff93 2%,#ffffff25 33%,transparent 62%),linear-gradient(145deg,#fff2cf22 30%,#49302535 100%);
+ box-shadow:inset 0 0 0 1px #6e503762,inset 0 -3px 4px #48302444,0 0 0 2px #a97d59a0,0 1px 0 3px #f7e4bcbb;
+}
+#palette .swatch:nth-child(3n+2) span{border-radius:5px 6px 7px 6px}
+#palette .swatch:nth-child(3n+3) span{border-radius:7px 5px 5px 8px}
+#palette .swatch[aria-pressed=true] span{
+ transform:none;outline:2px solid #75522f;outline-offset:2px;
+}
+#palette .swatch[aria-pressed=true] span::after{
+ width:15px;height:15px;border-radius:50%;line-height:15px;font-size:.67rem;
+ background:#fff6df;color:#4a301d;box-shadow:0 0 1px #5b3b2f7a;
+}
+#palette .swatch:focus-visible,#undo:focus-visible{outline:2px dashed #61401f;outline-offset:-1px}
+.palette-tray + .color-grown-row{
+ width:min(100%,390px);max-width:390px;justify-content:space-between;align-items:center;
+}
+.color-grown-row #undo{
+ min-width:44px;min-height:44px;background:var(--guide-plaque,none) center / 80% 65% no-repeat;
+ border:0;border-radius:0;box-shadow:none;color:#684020;font-size:1.26rem;
+}
+.color-grown-row #undo:disabled{opacity:.38}
+@media(max-width:360px){#palette .swatch span{width:min(100%,30px);height:25px}}
+#palette .swatch,.color-grown-row #undo{-webkit-tap-highlight-color:transparent}

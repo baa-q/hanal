@@ -242,6 +242,10 @@ function garden(){
  }
  $('habitat').dataset.habitat=view.sea?'sea':'island';
  document.body.dataset.world=view.sea?'sea':'island';
+ const homeLabel=view.sea?'한알의 바닷속':'한알의 숲';
+ $('child-home-title').textContent=homeLabel;
+ $('world-menu').setAttribute('aria-label',homeLabel+'으로');
+ $('adult-book-world').textContent=homeLabel+' · 도움책';
  document.body.dataset.egg=String(!painted&&!view.sea&&!view.preview&&!view.species&&view.stage===0);
  $('pet-name').textContent=pet?petName(view.species)+' · '+pet.name:view.preview?'연습 친구':view.sea?'바닷속 신비한 알':'나의 작은 알';
  renderPetControls(view);
@@ -270,9 +274,23 @@ function renderPetControls(view){
  $('pet-choice-wrap').hidden=!!view.species||view.preview;
  if(choice.dataset.habitat!==habitat){
   choice.dataset.habitat=habitat;
-  choice.replaceChildren(new Option('🎲 랜덤 · 만날 때까지 비밀',''),...(sea?seaKinds:islandKinds).map(kind=>new Option(pets[kind].icon+' '+pets[kind].name,kind)));
+  choice.replaceChildren(...[...(sea?seaKinds:islandKinds),''].map(kind=>{
+   const b=document.createElement('button'),art=document.createElement('span'),label=document.createElement('span');
+   b.type='button';b.dataset.friend=kind;art.className='friend-paint';art.setAttribute('aria-hidden','true');
+   label.textContent=kind?pets[kind].name:'비밀로 할래';
+   b.setAttribute('aria-label',label.textContent);
+   b.append(art,label);
+   b.onclick=()=>{
+    if(!change(s=>{
+     if(!(sea?s.seaSpecies:s.species))s[sea?'seaChoice':'islandChoice']=kind||null;
+    }))return;
+    garden();
+   };
+   return b;
+  }));
  }
- choice.value=(sea?state.seaChoice:state.islandChoice)||'';
+ const selected=(sea?state.seaChoice:state.islandChoice)||'';
+ for(const card of choice.children)card.setAttribute('aria-pressed',String(card.dataset.friend===selected));
  $('hatch-sea').hidden=!sea||!!view.species||state.at<8;
  $('pet-name-button').hidden=!view.species;
  $('pet-name-button').textContent=view.species&&state.petNames[view.species]?'이름 바꾸기':'이름 지어 주기';
@@ -315,10 +333,6 @@ for(const habitat of ['island','sea'])$('pet-'+habitat).onclick=()=>{
  if(!change(s=>{s.habitat=habitat;}))return;
  audioRequest++;stopSound();
  $('pet-name-status').textContent='';garden();
-};
-$('pet-choice').onchange=()=>{
- const sea=state.habitat==='sea',key=sea?'seaChoice':'islandChoice',value=$('pet-choice').value;
- if((sea?seaKinds:islandKinds).includes(value)||!value)change(s=>{if(!(sea?s.seaSpecies:s.species))s[key]=value||null;});
 };
 $('hatch-sea').onclick=()=>{
  if(!change(hatchSea))return;
@@ -1180,7 +1194,7 @@ function renderBook(animate=false){
  scene.classList.remove('acting');
  if(animate&&action){void scene.offsetWidth;scene.classList.add('acting');}
  $('book-back').classList.toggle('book-back-step',Boolean(place));
- $('book-back').setAttribute('aria-label',place?'이전 장면':'한알의 숲으로');
+ $('book-back').setAttribute('aria-label',place?'이전 장면':(state.habitat==='sea'?'한알의 바닷속으로':'한알의 숲으로'));
  $('book-prop').textContent=action?.[1]||'';
  $('book-prop').hidden=!action;
  refreshBookCaption();
@@ -1301,9 +1315,14 @@ $('child-play').addEventListener('click',()=>{
  resumeStory();
 });
 $('child-book').addEventListener('click',()=>{childHome.close();openDiary(true,null,true);});
-$('child-grown').addEventListener('click',()=>{childHome.close();drawer.dataset.fromHome='yes';drawer.showModal();$('world-drawer-title').focus({preventScroll:true});});
-drawer.querySelector('nav').addEventListener('click',e=>{if(e.target.closest('button')){delete drawer.dataset.fromHome;drawer.close();}});
-drawer.addEventListener('close',()=>{$('pet-name-form').hidden=true;if(drawer.dataset.fromHome==='yes'){delete drawer.dataset.fromHome;showChildHome();}});
+// Keep the forest home behind settings. Close both layers only when entering a different activity.
+$('child-grown').addEventListener('click',()=>{drawer.showModal();$('world-drawer-title').focus({preventScroll:true});});
+drawer.querySelector('nav').addEventListener('click',e=>{
+ if(!e.target.closest('button'))return;
+ drawer.close();
+ if(childHome.open)childHome.close();
+},true);
+drawer.addEventListener('close',()=>{$('pet-name-form').hidden=true;});
 drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)drawer.close();}});
 // Render the forest immediately on entry, then make it the active dialog
 // after the saved lesson is hydrated behind it. No playback until a tap.
