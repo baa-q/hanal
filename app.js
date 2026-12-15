@@ -970,7 +970,15 @@ for(const b of $('stages').querySelectorAll('[data-chapter]'))b.onclick=()=>star
 $('dex-tab').onclick=()=>{audioRequest++;stopSound();openTab('dex');};
 for(const k of ['consonants','vowels'])$(k).onclick=()=>{set=k;$('letter-info').textContent='';renderDex();};
 $('practice').onclick=()=>{mode='practice';chapter=null;openTab('play');nextPractice();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
-$('reset').onclick=()=>{if(!confirm('본편 진도, 두 친구와 이름, 글자·단어 도감과 그림책을 모두 지우고 처음부터 할까요?'))return;resetWordQuiz();const history=[...state.early.history],previous=state.early.main;state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));state.early.history=history.length?history:(previous?[previous]:[]);assignMain(state);mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();};
+function resetForest(){resetWordQuiz();const history=[...state.early.history],previous=state.early.main;state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));state.early.history=history.length?history:(previous?[previous]:[]);assignMain(state);mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();}
+const forestResetDialog=$('world-reset-confirm');
+$('reset').onclick=()=>{
+ if(typeof forestResetDialog.showModal==='function'){
+  forestResetDialog.returnValue='keep';forestResetDialog.showModal();
+ }else if(confirm('한알의 놀이 기록을 지우고 처음부터 할까요?'))resetForest();
+};
+forestResetDialog.addEventListener('close',()=>{if(forestResetDialog.returnValue==='reset')resetForest();});
+
 const labelsByLevel={open:'받침 없음',simple:'기본 받침',hard:'어려운 받침',vowel:'복잡한 모음'};
 const allWords=HangulCourse.library();
 const routeWordSet=new Set(Object.values(routes.newPacks).flatMap(p=>[...p.train,...p.check]));
