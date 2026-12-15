@@ -83,7 +83,9 @@ function change(update){
 function mark(c,m){if(all.includes(c))change(s=>{s.marks[c]=Math.max(s.marks[c]||0,m);});}
 const player=new Audio();
 player.preload='auto';
+let voiceBusy=false;
 function stopSound(){
+ voiceBusy=false;
  player.pause();
  window.HanalBgm?.narration(false);
  if('speechSynthesis' in window)speechSynthesis.cancel();
@@ -92,24 +94,27 @@ let audioRequest=0;
 const audioClip=k=>globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 function speak(t, announce=false, more=[]){
  if(state.muted)return false;
- const request=++audioRequest;stopSound();player.onended=null;
+ const request=++audioRequest;stopSound();player.onended=null;player.onerror=null;
  const queue=[t,...more];
  function part(){
   if(request!==audioRequest)return false;
-  if(state.muted||!queue.length){window.HanalBgm?.narration(false);return false;}
+  if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);return false;}
   const next=queue.shift(),clip=audioClip(next);
-  const failure=()=>{if(request!==audioRequest)return;window.HanalBgm?.narration(false);if(announce&&!done)$('feedback').textContent='소리가 나지 않으면 다시 듣기를 눌러주세요.';};
+  const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)$('feedback').textContent='소리가 나지 않으면 다시 듣기를 눌러주세요.';};
   if(clip){
+   voiceBusy=true;
+   player.onerror=failure;
    player.src='data:audio/mpeg;base64,'+clip;
    player.onended=()=>{if(request===audioRequest)part();};
    window.HanalBgm?.narration(true);
    player.play().catch(failure);return true;
   }
   const engine=window.speechSynthesis, voice=engine?.getVoices().find(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang));
-  if(!voice||!('SpeechSynthesisUtterance' in window)||next.startsWith('lesson:')){window.HanalBgm?.narration(false);return false;}
+  if(!voice||!('SpeechSynthesisUtterance' in window)||next.startsWith('lesson:')){voiceBusy=false;window.HanalBgm?.narration(false);return false;}
   const spoken=next.replace(/^(library|sentence|quiz:text|quiz:beat):/,'');
   const u=new SpeechSynthesisUtterance(spoken);u.lang='ko-KR';u.voice=voice;u.rate=.82;
   u.onend=()=>{if(request===audioRequest)part();};u.onerror=failure;
+  voiceBusy=true;
   window.HanalBgm?.narration(true);
   try{engine.speak(u);}catch{failure();return false;}return true;
  }
@@ -552,6 +557,7 @@ function practiceMission(){
   say:label(answer),narration:'question:dex:'+answer,opts:shuffled([answer,...rest]),answer,step:'도감 미니게임',mark:answer};
 }
 function openTab(next){
+ if(next!==tab)cancelAutoNext();
  tab=next;
  document.body.dataset.tab=next;
  const playing=next==='play',wordQuiz=next==='word-quiz';
@@ -668,8 +674,36 @@ function fillAnswerSlot(value,right){
  slot.setAttribute('aria-label',value+(right?', 맞았어요':', 다시 골라요'));
  return true;
 }
+// A correct answer remains visible until its voice finishes plus five visible seconds.
+let autoNextTimer=null,autoNextButton=null,autoNextLabel='',autoNextReset=null;
+function cancelAutoNext(){
+ clearInterval(autoNextTimer);
+ autoNextTimer=null;autoNextReset=null;
+ if(autoNextButton){autoNextButton.textContent=autoNextLabel;autoNextButton=null;}
+}
+window.addEventListener('pagehide',cancelAutoNext);
+document.addEventListener('visibilitychange',()=>autoNextReset?.());
+function queueAutoNext(button,stillCurrent){
+ cancelAutoNext();
+ autoNextButton=button;autoNextLabel=button.textContent;
+ let readyAt=null;
+ autoNextReset=()=>{readyAt=null;button.textContent=autoNextLabel;};
+ const tick=()=>{
+  if(!stillCurrent()||button.hidden){cancelAutoNext();return;}
+  if(voiceBusy||document.hidden||document.querySelector('dialog[open]')){
+   readyAt=null;button.textContent=autoNextLabel;return;
+  }
+  const now=performance.now();
+  readyAt??=now+5000;
+  const seconds=Math.ceil((readyAt-now)/1000);
+  if(seconds<=0){cancelAutoNext();button.click();return;}
+  const label=autoNextLabel+' ('+seconds+'초)';
+  if(button.textContent!==label)button.textContent=label;
+ };
+ autoNextTimer=setInterval(tick,80);tick();
+}
 let done=false, stamp=null, startedAudio=false;
-function showMission(q){quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course,early:state.early.position,trail:state.early.trail?.position,cycle:state.early.trail?.cycle};done=false;assembled=[];clearPetWork();
+function showMission(q){cancelAutoNext();quiz=q;stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course,early:state.early.position,trail:state.early.trail?.position,cycle:state.early.trail?.cycle};done=false;assembled=[];clearPetWork();
  $('step').textContent=(mode==='chapter'||mode==='trail'?'연습 · ':'')+q.step+' · '+petSpeaker();$('play-title').textContent=q.title;$('prompt').textContent=q.prompt;
  fillLessonCard(q);
  $('route-focus').hidden=!q.routeFocus;
@@ -798,11 +832,15 @@ function choose(btn,value){
  }
  if(mode==='review'||mode==='trail'&&!state.early.open||mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent='단계 고르기 →';
  $('continue').hidden=false;if(hatch&&mode==='story')editPetName();else $('continue').focus();
+ const solvedMission=quiz;
+ queueAutoNext($('continue'),()=>tab==='play'&&done&&quiz===solvedMission);
 }
 function stageMenu(){
  audioRequest++;stopSound();openTab('stages');$('stages-title').focus();
 }
 $('continue').onclick=()=>{
+ if($('continue').hidden||!done)return;
+ cancelAutoNext();
  if(mode==='practice')nextPractice();
  else if(mode==='review'){stageMenu();return;}
  else if(mode==='trail'){if(!state.early.open){stageMenu();return;}showTrail();playQuestion();}
@@ -911,6 +949,7 @@ function renderWordQuiz(){
  wordQuizSoundButton();
 }
 function nextWordQuiz(){
+ cancelAutoNext();
  const previous=wordRound?.entry;
  if(!wordDeck.length){wordDeck=newWordDeck(previous);wordPass++;wordNumber=0;}
  const entry=wordDeck.shift();
@@ -947,6 +986,7 @@ function selectWordQuiz(option){
  if(right)$('word-quiz-next').focus();
  else $('word-quiz-choices').querySelector('.try-again').focus();
  sayChoice(option.word,right||firstTry?[response]:[]);
+ if(right){const solvedRound=wordRound;queueAutoNext($('word-quiz-next'),()=>tab==='word-quiz'&&wordRound===solvedRound&&solvedRound.solved);}
 }
 function openWordQuiz(){
  audioRequest++;stopSound();openTab('word-quiz');
@@ -956,7 +996,7 @@ function openWordQuiz(){
 }
 $('word-quiz-start').onclick=openWordQuiz;
 $('diary-word-quiz').onclick=openWordQuiz;
-$('word-quiz-next').onclick=()=>{nextWordQuiz();$('word-quiz-title').focus();playWordQuiz();};
+$('word-quiz-next').onclick=()=>{if(!wordRound?.solved)return;nextWordQuiz();$('word-quiz-title').focus();playWordQuiz();};
 $('word-quiz-back').onclick=()=>$('words-tab').click();
 $('word-quiz-listen').onclick=playWordQuiz;
 let bookPage={place:null,action:null,saved:false,pet:null};
