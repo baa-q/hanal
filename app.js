@@ -100,7 +100,7 @@ function speak(t, announce=false, more=[], callbacks={}){
   if(request!==audioRequest)return false;
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
   const next=queue.shift(),clip=audioClip(next);
-  const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)$('feedback').textContent='소리가 안 나면 다시 듣거나 글자로 풀어 봐요.';callbacks.failed?.();};
+  const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
   if(clip){
    voiceBusy=true;
    player.onerror=failure;
@@ -658,7 +658,7 @@ function react(key,prefix='',read=true,more=[],choice=null){
   key=group[count%group.length];
  }
  const id='feedback:'+key,line=reactionLines[id];
- $('feedback').textContent=prefix.trim().endsWith('완성!')?prefix.trim():prefix+line;
+ setFeedbackLine('feedback',prefix.trim().endsWith('완성!')?prefix.trim():prefix+line,true);
  const voice=audioClip(id)?id:line;
  if(choice!==null)sayChoice(choice,read?[voice,...more]:[]);
  else if(read)speak(voice,false,more);
@@ -772,7 +772,7 @@ function visualMainQuestion(){
  const word=quiz.dots?[...quiz.id].join(' · '):quiz.mark||quiz.word||quiz.learn;
  fillLessonCard({...quiz,card:word});
  const prompt=quiz.dots?'글자 조각이 몇 개일까?':quiz.gift?'위 글자를 차례대로 골라요.':'위 글자를 보고 고르세요.';
- $('feedback').textContent=prompt;
+ setFeedbackLine('feedback',prompt);
  $('lesson-card').tabIndex=-1;
  $('lesson-card').focus({preventScroll:true});
  mainListenControls();
@@ -792,7 +792,7 @@ function showMission(q){cancelAutoNext();quiz=q;mainHeard=false;mainVisual=false
  $('route-focus').textContent=q.routeFocus?'이번 모험 자음 · '+q.routeFocus.join(' '):'';
  $('hint-audio').hidden=!q.hint||Boolean(q.check&&!state.early.tries[attemptKey(q)]);
  $('hint-audio').textContent=q.hint?.startsWith('quiz:text:')?'문장 읽어주기':'낱말 읽어주기';
- $('feedback').textContent='';$('continue').hidden=true;$('continue').textContent='다음 놀이 →';
+ setFeedbackLine('feedback','');$('continue').hidden=true;$('continue').textContent='다음 놀이 →';
  $('choices').classList.toggle('dot-choices',Boolean(q.dots));
  $('choices').replaceChildren(...q.opts.map(value=>{const b=document.createElement('button');b.type='button';
   if(q.dots){
@@ -870,7 +870,7 @@ function choose(btn,value){
  }
  if(quiz.seq){
   assembled.push(value);
-  if(assembled.length<quiz.seq.length){showPetWork(value);$('feedback').textContent=quiz.narration==='lesson:sentence-build'?'':assembled.join(' · ')+' · …';sayChoice(value);return;}
+  if(assembled.length<quiz.seq.length){showPetWork(value);setFeedbackLine('feedback',quiz.narration==='lesson:sentence-build'?'':assembled.join(' · ')+' · …');sayChoice(value);return;}
  }
  const score=$('choices').querySelector('.try-again')?1:2;
  let advanced=false,hatchNow=false;
@@ -911,7 +911,7 @@ function choose(btn,value){
  else reward(quiz.dots?'heard':'found');
  if(quiz.check){
   const blind=state.early.tries[key]==='alone';
-  $('feedback').textContent=blind?'혼자 읽었네!':'다시 읽고 찾았네!';
+  setFeedbackLine('feedback',blind?'혼자 읽었네!':'다시 읽고 찾았네!',true);
   $('hint-audio').hidden=false;
  }
  if(mode==='review'||mode==='trail'&&!state.early.open||mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent=mode==='trail'&&quiz.routeRev===4?'그림책 열기 →':'단계 고르기 →';
@@ -941,7 +941,7 @@ function playQuestion(fromButton=false){
  const q=quiz,narration=q.narration,visual=mainVisual;
  if(!speak(audioClip(narration)?narration:q.prompt,true,q.tail||[],{
   complete:()=>{if(tab!=='play'||quiz!==q||mainVisual!==visual||done)return;mainHeard=true;mainListenControls();},
-  failed:()=>{if(tab==='play'&&quiz===q&&canUseVisualMain())$('feedback').textContent='소리가 안 나면 글자로 풀어 봐요.';}
+  failed:()=>{if(tab==='play'&&quiz===q&&canUseVisualMain())setFeedbackLine('feedback','소리가 안 나면 글자로 풀어 봐요.');}
  }))return;
  startedAudio=true;mainListenControls();
 }
@@ -1028,13 +1028,16 @@ function playWordQuiz(fromButton=false){
  const current=wordRound;
  speak('library:'+current.entry.word,false,[],{
   complete:()=>{if(tab==='word-quiz'&&wordRound===current){current.heard=true;wordQuizSoundButton();}},
-  failed:()=>{if(tab==='word-quiz'&&wordRound===current&&canUseVisualWord())$('word-quiz-feedback').textContent='소리가 안 나면 그림으로 풀어 봐요.';}
+  failed:()=>{if(tab==='word-quiz'&&wordRound===current&&canUseVisualWord())setFeedbackLine('word-quiz-feedback','소리가 안 나면 그림으로 풀어 봐요.');}
  });
 }
 function visualWordQuestion(){
  if(!canUseVisualWord())return;
  audioRequest++;stopSound();wordRound.reading=true;wordRound.options=wordOptions(wordRound.entry,true);
  renderWordQuiz();$('word-quiz-title').focus({preventScroll:true});
+}
+function setFeedbackLine(id,line,voice=false){
+ const out=$(id);out.textContent=line;out.toggleAttribute('data-voice',voice);
 }
 function renderWordQuizPrompt(){
  const speaker=petView().species?subject(petName(petView().species)):'한알이';
@@ -1046,7 +1049,7 @@ function renderWordQuiz(){
  $('word-quiz-title').textContent=reading?'단어를 보고 그림을 골라요':'소리를 듣고 단어를 골라요';
  renderWordQuizPrompt();
  $('word-quiz-target').textContent=reading?entry.word:'🎧 무슨 단어일까?';
- $('word-quiz-feedback').textContent=feedback;
+ setFeedbackLine('word-quiz-feedback',feedback,Boolean(feedback&&selected));
  $('word-quiz-next').hidden=!solved;
  $('word-quiz-choices').replaceChildren(...options.map(option=>{
   const button=document.createElement('button');button.type='button';
