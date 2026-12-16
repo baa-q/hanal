@@ -23,7 +23,7 @@ const names='기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치�
 const vowels=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ'];
 const voices='아 야 어 여 오 요 우 유 으 이 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
 const sounds=[...names,...voices], all=[...cons,...vowels], label=c=>sounds[all.indexOf(c)];
-const jamoVoice=c=>globalThis.HanalJamoQwen?.['jamo:'+c]?'jamo:'+c:label(c);
+const jamoVoice=c=>'jamo:'+c;
 const words=[['바나나','🍌'],['나비','🦋'],['나무','🌳'],['바다','🌊'],['고구마','🍠']];
 const newEarly=()=>({version:4,position:0,main:null,history:[],trail:null,open:false,recent:[],checks:{},tries:{}});
 const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,course:0,marks:{},vocab:{},diary:[],muted:false,species:null,growth:null,habitat:'island',seaSpecies:null,seaStart:0,islandChoice:null,seaChoice:null,petNames:{},early:newEarly()});
@@ -93,15 +93,14 @@ function stopSound(){
 }
 let audioRequest=0;
 let countIntroQuestion=null;
-const audioClip=k=>globalThis.HanalBookVoice?.[k]||globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+const commonSound=k=>globalThis.HanalJamoQwen?.[k]||globalThis.HanalCombineQwen?.[k]||(typeof k==='string'&&k.startsWith('quiz:beat:')?globalThis.HanalStageOneQwen?.[k]:undefined);
+const audioClip=k=>commonSound(k)||globalThis.HanalBookVoice?.[k]||globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 // The approved character performs the directions and reactions. Quiz targets have their own child-tone recordings.
 const characterAudio=Object.freeze({
  "emotion:hello": "./hanal-hello.mp3",
  "quiz:count": "./hanal-voice-quiz-count.mp3",
  "quiz:consonant": "./hanal-voice-quiz-consonant.mp3",
  "quiz:vowel": "./hanal-voice-quiz-vowel.mp3",
- "quiz:combine": "./hanal-voice-quiz-combine.mp3",
- "quiz:dex:short": "./hanal-voice-quiz-dex-short.mp3",
  "lesson:gift-extended:0": "./hanal-voice-lesson-gift-extended.mp3",
  "lesson:gift-extended:1": "./hanal-voice-lesson-gift-extended.mp3",
  "lesson:gift-extended:2": "./hanal-voice-lesson-gift-extended.mp3",
@@ -140,9 +139,9 @@ function speak(t, announce=false, more=[], callbacks={}){
  function part(){
   if(request!==audioRequest)return false;
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
-  const next=queue.shift(),shareSyllable=next.startsWith('quiz:beat:')&&((tab==='play'&&(quiz?.combine||quiz?.gift))||(tab==='dex'&&set==='stage-sounds'));
-  const stageClip=(stageOne||shareSyllable)&&globalThis.HanalStageOneQwen?.[next],clip=globalThis.HanalJamoQwen?.[next]||stageClip||(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
-  const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
+  const next=queue.shift(),sharedReaction=tab==='play'&&(quiz?.combine||quiz?.letterCards)&&(next==='feedback:retry'||next==='feedback:heard2');
+  const stageClip=commonSound(next)||((stageOne||sharedReaction)&&globalThis.HanalStageOneQwen?.[next]),clip=stageClip||(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
+  const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback',canUseVisualMain()?'소리가 안 나면 다시 듣거나 글자로 풀어 봐요.':'소리가 안 나면 다시 듣기를 눌러 봐요.');callbacks.failed?.();};
   const character=Object.hasOwn(characterAudio,next)&&!stageClip?characterAudio[next]:null;
   if(character){
    voiceBusy=true;
@@ -168,6 +167,7 @@ function speak(t, announce=false, more=[], callbacks={}){
    window.HanalBgm?.narration(true);
    player.play().catch(failure);return true;
   }
+  if(next.startsWith('jamo:')||next.startsWith('combine:')){failure();return false;}
   const engine=window.speechSynthesis, voice=engine?.getVoices().find(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang));
   if(!voice||!('SpeechSynthesisUtterance' in window)||next.startsWith('lesson:')){failure();return false;}
   const spoken=next.replace(/^(library|sentence|quiz:text|quiz:beat):/,'');
@@ -180,7 +180,7 @@ function speak(t, announce=false, more=[], callbacks={}){
  return part();
 }
 function choiceVoice(value){
- if(all.includes(value))return [tab==='play'&&quiz?.letterCards?jamoVoice(value):label(value)];
+ if(all.includes(value))return [jamoVoice(value)];
  const word=value.trim(),beat='quiz:beat:'+word;
  if(tab==='play'&&quiz?.gift&&globalThis.HanalStageOneQwen?.[beat])return [beat];
  const key=[word,'library:'+word,'trail:word:'+word,'quiz:text:'+word,'quiz:text:'+word+'.','quiz:beat:'+word,'pick:'+word].find(k=>audioClip(k));
@@ -481,7 +481,7 @@ const pairs=(letters,shapes)=>letters.flatMap(c=>shapes.map(v=>c+v));
 function combineQuestion(pair,consonants=introCons,shapes=introVowels){
  const [c,v]=pair,word=HangulCourse.hangul(c,v);
  return {id:word,title:'소리를 글자로 만들어요',prompt:'소리를 듣고 자음, 모음 순서로 골라 봐.',
-  narration:'quiz:combine',tail:beats(word),seq:[c,v],word,combine:down.has(v)?'down':'across',step:'03 · 알 깨우기',
+  narration:'combine:guide',tail:beats(word),seq:[c,v],word,combine:down.has(v)?'down':'across',step:'03 · 알 깨우기',
   opts:shuffled([c,v,...shuffled(consonants.filter(x=>x!==c)).slice(0,1),...shuffled(shapes.filter(x=>x!==v)).slice(0,1)])};
 }
 const giftIntros=['글자를 차례로 골라 봐.','잘 듣고 글자를 이어 봐.','단어를 만들어 봐.','글자 카드를 순서대로 눌러 봐.'];
@@ -665,11 +665,7 @@ function startChapter(kind){
 function practiceMission(){
  const group=set==='vowels'?vowels:cons;
  const answer=nextFromDeck('dex:'+set,group);
- const match=set==='vowels';
- const rest=shuffled(group.filter(c=>c!==answer)).slice(0,2);
- return {title:match?'같은 모음을 찾아요':'자음 카드를 찾아요',
-  prompt:match?'내가 보여 주는 모음과 같은 모양을 찾아 줄래? '+answer:'내가 찾는 자음이야. '+label(answer)+' 카드를 골라 줄래?',
-  say:label(answer),narration:'quiz:dex:short',tail:[label(answer)],opts:shuffled([answer,...rest]),answer,step:'도감 미니게임',mark:answer};
+ return {...cardQuestion(answer,group),step:'도감 미니게임'};
 }
 function openTab(next){
  if(next!==tab){
@@ -741,7 +737,8 @@ function react(key,prefix='',read=true,more=[],choice=null){
  }
  const id='feedback:'+key,line=reactionLines[id];
  setFeedbackLine('feedback',prefix.trim().endsWith('완성!')?prefix.trim():prefix+line,true);
- const voice=audioClip(id)?id:line;
+ const combine=quiz?.combine&&['joined','joined2','joined3','hatch'].includes(key)?'combine:'+key:null;
+ const voice=combine||((audioClip(id)||Object.hasOwn(characterAudio,id))?id:line);
  if(choice!==null)sayChoice(choice,read?[voice,...more]:[]);
  else if(read)speak(voice,false,more);
 }
@@ -842,7 +839,7 @@ function queueAutoNext(button,stillCurrent){
 let done=false, stamp=null, startedAudio=false, mainHeard=false, mainVisual=false;
 const hearingPrompts=new Set(['quiz:consonant','quiz:vowel','lesson:simple','lesson:hard-single','lesson:hard-double','listen-only:vowel']);
 const needsHearing=q=>!!q&&(q.dots||q.gift||q.combine||hearingPrompts.has(q.narration));
-const canUseVisualMain=()=>needsHearing(quiz)&&!mainHeard&&!mainVisual;
+const canUseVisualMain=()=>needsHearing(quiz)&&!quiz?.letterCards&&!mainHeard&&!mainVisual;
 function mainListenControls(){
  const hasQuietOption=canUseVisualMain();
  $('listen').textContent=state.muted?'소리 켜고 듣기':hasQuietOption||!startedAudio?'들어 보기':'다시 듣기';
@@ -985,7 +982,8 @@ function choose(btn,value){
  }else if(hatch){
   paintQuizStep(quiz);
   reward('joined');
- }else if(mode==='practice')reward('found');
+ }else if(quiz.letterCards)reward('heard2');
+ else if(mode==='practice')reward('found');
  else if(quiz.gift)reward('gift',quiz.word+' 완성! ');
  else if(quiz.narration==='listen-only:vowel')reward('found','',['library:'+quiz.word]);
  else if(quiz.hint?.startsWith('quiz:text:'))react('found','',true,[quiz.hint]);
