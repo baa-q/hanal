@@ -1,11 +1,10 @@
 (() => {
   'use strict';
   const button = document.getElementById('hanal-bgm');
-  const home = document.getElementById('child-bgm');
-  if (!button&&!home) return;
+  if(!button)return;
   const key = 'hanal:background-music:v1';
   function preference(){try{return localStorage.getItem(key)!=='off';}catch{return true;}}
-  let enabled=preference(), started=false, played=false, narration=false, pending=false, resume;
+  let enabled=preference(), narration=false, pending=null, resume;
   const track = new Audio();
   track.src = new URL('./hanal-forest.mp3', document.baseURI).href;
   track.loop = true;
@@ -17,23 +16,16 @@
       button.title=enabled?'배경음악 끄기':'배경음악 켜기';
       button.textContent=enabled?'♪':'♫̸';
     }
-    if(home){
-      // Saved 'on' has not made sound yet on a browser requiring a tap.
-      const active=enabled&&played;
-      home.setAttribute('aria-pressed',String(active));
-      home.setAttribute('aria-label',active?'배경음악 끄기':'배경음악 켜기');
-      home.textContent=active?'♪ 음악 끄기':'♪ 음악 켜기';
-    }
   }
-  function allowed(){return started&&enabled&&!narration&&document.visibilityState!=='hidden';}
-  function sync(){
+  function allowed(){return enabled&&!narration&&!document.body.hasAttribute('data-entry')&&document.visibilityState!=='hidden';}
+  function sync(gesture=false){
     if(!allowed()){track.pause();return;}
-    if(!track.paused||pending)return;
-    pending=true;
-    track.play().then(()=>{
-      played=true;label();
-      if(!allowed())track.pause();
-    },()=>{}).finally(()=>{pending=false;});
+    // If an initial autoplay attempt is pending, a trusted tap can still retry it.
+    if(!track.paused||(pending&&(!gesture||pending.gesture)))return;
+    const attempt={gesture};pending=attempt;
+    track.play().then(()=>{if(!allowed())track.pause();},()=>{}).finally(()=>{
+      if(pending===attempt)pending=null;
+    });
   }
   function say(on){
     on=Boolean(on);
@@ -45,23 +37,24 @@
     }
   }
   function setEnabled(value){
-    started=true;enabled=value;
+    enabled=value;
     try{localStorage.setItem(key,enabled?'on':'off');}catch{}
-    label();sync();
+    label();sync(true);
   }
-  window.HanalBgm=Object.freeze({narration:say});
-  document.addEventListener('click',e=>{
-    if(!e.isTrusted||e.target.closest('#hanal-bgm,#child-bgm'))return;
-    started=true;sync();
-  },true);
+  window.HanalBgm=Object.freeze({narration:say,start:()=>sync(true)});
+  function fromGesture(e){
+    if(!e.isTrusted||e.target.closest?.('#hanal-bgm,#child-start'))return;
+    sync(true);
+  }
+  // The first tap can be anywhere, including the illustration or open space.
+  document.addEventListener('pointerup',e=>{if(e.pointerType==='touch'||e.pointerType==='pen')fromGesture(e);},true);
+  document.addEventListener('click',fromGesture,true);
   button?.addEventListener('click',()=>setEnabled(!enabled));
-  // This click plays the music directly without leaving the forest for narration.
-  home?.addEventListener('click',()=>setEnabled(!enabled||!played));
   window.addEventListener('storage',e=>{
     if(e.key===key||e.key===null){enabled=preference();label();sync();}
   });
-  document.addEventListener('visibilitychange',sync);
+  document.addEventListener('visibilitychange',()=>sync());
   window.addEventListener('pagehide',()=>track.pause());
   window.addEventListener('pageshow',()=>{enabled=preference();label();sync();});
-  label();
+  label();sync();
 })();

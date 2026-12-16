@@ -1397,6 +1397,16 @@ const drawer=$('world-drawer');
 $('drawer-pet').append(document.querySelector('.pet-caption'),$('pet-growth'),document.querySelector('.pet-controls'),$('pet-name-form'),$('pet-name-status'));
 $('drawer-footer').append(document.querySelector('main footer'));
 const childHome=$('child-home');
+function enterHanal(){
+ if(!document.body.hasAttribute('data-entry'))return;
+ document.body.removeAttribute('data-entry');
+ window.HanalBgm?.start();
+ $('child-home-title').focus({preventScroll:true});
+}
+$('child-start').addEventListener('click',enterHanal);
+childHome.addEventListener('cancel',e=>{if(document.body.hasAttribute('data-entry'))e.preventDefault();});
+if(new URLSearchParams(location.search).get('home')==='1')enterHanal();
+
 function showChildHome(){
  if(childHome.open)return;
  audioRequest++;stopSound();
@@ -1420,6 +1430,6 @@ drawer.querySelector('nav').addEventListener('click',e=>{
 drawer.addEventListener('close',()=>{$('pet-name-form').hidden=true;});
 drawer.addEventListener('click',e=>{if(e.target===drawer){const b=drawer.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)drawer.close();}});
 // Render the forest immediately on entry, then make it the active dialog
-// after the saved lesson is hydrated behind it. No playback until a tap.
+// after the saved lesson is hydrated behind it. The cover button starts audio.
 if(childHome.open)childHome.close();
 showChildHome();
