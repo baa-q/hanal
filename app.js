@@ -997,7 +997,7 @@ function playQuestion(fromButton=false,fromHome=false){
  if(state.muted&&(!fromButton||!unmuteReading()))return;
  const q=quiz,narration=q.narration,visual=mainVisual;
  const narrationKey=Object.hasOwn(characterAudio,narration)||audioClip(narration)?narration:q.prompt;
- const speech=[narrationKey,...(q.tail||[])];
+ const speech=[narrationKey,...(q.dots&&globalThis.HanalStageOneQwen?.['quiz:count:ask']?['quiz:count:ask']:[]),...(q.tail||[])];
  if(fromHome&&!greetedThisVisit){
   greetedThisVisit=true;
   speech.unshift('emotion:hello');
