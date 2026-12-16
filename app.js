@@ -134,13 +134,13 @@ const characterAudio=Object.freeze({
 function speak(t, announce=false, more=[], callbacks={}){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;player.onerror=null;
- const queue=[t,...more],quizSpeech=tab==='play'||tab==='word-quiz';
+ const queue=[t,...more],quizSpeech=tab==='play'||tab==='word-quiz',stageOne=tab==='play'&&quiz?.dots===true;
  function part(){
   if(request!==audioRequest)return false;
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
-  const next=queue.shift(),clip=(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
+  const next=queue.shift(),stageClip=stageOne&&globalThis.HanalStageOneQwen?.[next],clip=stageClip||(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
   const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
-  const character=Object.hasOwn(characterAudio,next)?characterAudio[next]:null;
+  const character=Object.hasOwn(characterAudio,next)&&!stageClip?characterAudio[next]:null;
   if(character){
    voiceBusy=true;
    const fallback=()=>{
