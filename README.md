@@ -38,10 +38,10 @@ TTS는 제작할 때 MP3를 만드는 데만 사용합니다. 게임 안에서 A
 | 모델 | 상태 | 역할 |
 | --- | --- | --- |
 | [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | 사용 중 | 제작 환경에서 로컬 합성. 기존 자모·낱말 학습 음성과 색칠 동화 낭독 등. |
-| [Qwen3-TTS 1.7B VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) | 사용 중 · 확대 작업 중 | 한알 첫인사, 일반 정답 칭찬, 부화 대사는 사전 생성한 MP3를 배포했습니다. 다른 놀이 대사도 같은 캐릭터 톤으로 맞추는 중입니다. |
+| [Qwen3-TTS 1.7B VoiceDesign](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign) | 사용 중 | 첫인사·부화부터 퀴즈 안내, 칭찬, 다시 시도, 이야기책의 동물 안내까지 같은 캐릭터 톤의 사전 제작 음성을 재생합니다. |
 | [Gemini 3.8 Flash TTS](https://deepmind.google/models/gemini-audio/speech-generation/) | 비교만 · 미도입 | 공개 대화 샘플을 한국어 연기 참고로 들었습니다. 어린이 대상 앱에 사전 제작 음원을 배포할 수 있는지 명확히 확인하지 못해 적용하지 않았습니다. |
 
-책 읽기 화면의 음성 방향은 **차분한 성인 여성 내레이션과 귀여운 동물 대사를 구분**하는 것입니다. 학습용 소리는 캐릭터 연기보다 한국어 발음의 정확성을 우선합니다.
+이야기책은 **차분한 성인 여성 내레이션과 귀여운 동물 대사**를 구분해 재생합니다. 색칠동화책도 해설과 동물 대사를 분리한 녹음을 사용합니다. 학습용 소리는 캐릭터 연기보다 한국어 발음의 정확성을 우선합니다.
 
 ## 단어 퀴즈와 한알의 성장
 

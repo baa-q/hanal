@@ -91,15 +91,46 @@ function stopSound(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
-const audioClip=k=>globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
-const emotionAudio={
- 'emotion:hello':'./hanal-hello.mp3',
- 'feedback:found':'./hanal-correct.mp3',
- 'feedback:found2':'./hanal-correct.mp3',
- 'feedback:found3':'./hanal-correct.mp3',
- 'feedback:found4':'./hanal-correct.mp3',
- 'feedback:hatch':'./hanal-hatch.mp3'
-};
+const audioClip=k=>globalThis.HanalBookVoice?.[k]||globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+// Only speaking-character lines belong here. Hangul samples and storybook recordings use their existing libraries.
+const characterAudio=Object.freeze({
+ "emotion:hello": "./hanal-hello.mp3",
+ "quiz:count": "./hanal-voice-quiz-count.mp3",
+ "quiz:consonant": "./hanal-voice-quiz-consonant.mp3",
+ "quiz:vowel": "./hanal-voice-quiz-vowel.mp3",
+ "quiz:combine": "./hanal-voice-quiz-combine.mp3",
+ "quiz:dex:short": "./hanal-voice-quiz-dex-short.mp3",
+ "lesson:gift-extended:0": "./hanal-voice-lesson-gift-extended.mp3",
+ "lesson:gift-extended:1": "./hanal-voice-lesson-gift-extended.mp3",
+ "lesson:gift-extended:2": "./hanal-voice-lesson-gift-extended.mp3",
+ "lesson:gift-extended:3": "./hanal-voice-lesson-gift-extended.mp3",
+ "lesson:read": "./hanal-voice-pick-picture.mp3",
+ "lesson:sentence-read": "./hanal-voice-pick-picture.mp3",
+ "trail:check": "./hanal-voice-trail-check.mp3",
+ "trail:review": "./hanal-voice-trail-review.mp3",
+ "lesson:simple": "./hanal-voice-lesson-simple.mp3",
+ "lesson:hard-single": "./hanal-voice-lesson-hard-single.mp3",
+ "lesson:hard-double": "./hanal-voice-lesson-hard-double.mp3",
+ "quiz:link": "./hanal-voice-quiz-link.mp3",
+ "listen-only:vowel": "./hanal-voice-listen-only-vowel.mp3",
+ "lesson:sentence-build": "./hanal-voice-lesson-sentence-build.mp3",
+ "lesson:story-two": "./hanal-voice-lesson-story-two.mp3",
+ "feedback:found": "./hanal-correct.mp3",
+ "feedback:found2": "./hanal-correct.mp3",
+ "feedback:found3": "./hanal-correct.mp3",
+ "feedback:found4": "./hanal-correct.mp3",
+ "feedback:heard": "./hanal-voice-feedback-heard.mp3",
+ "feedback:heard2": "./hanal-voice-feedback-heard2.mp3",
+ "feedback:heard3": "./hanal-voice-feedback-heard3.mp3",
+ "feedback:joined": "./hanal-voice-feedback-joined.mp3",
+ "feedback:joined2": "./hanal-voice-feedback-joined2.mp3",
+ "feedback:joined3": "./hanal-voice-feedback-joined3.mp3",
+ "feedback:hatch": "./hanal-hatch.mp3",
+ "feedback:gift": "./hanal-voice-feedback-gift.mp3",
+ "feedback:gift2": "./hanal-voice-feedback-gift2.mp3",
+ "feedback:gift3": "./hanal-voice-feedback-gift3.mp3",
+ "feedback:retry": "./hanal-voice-feedback-retry.mp3"
+});
 function speak(t, announce=false, more=[], callbacks={}){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;player.onerror=null;
@@ -109,8 +140,8 @@ function speak(t, announce=false, more=[], callbacks={}){
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
   const next=queue.shift(),clip=audioClip(next);
   const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
-  const emotion=Object.hasOwn(emotionAudio,next)?emotionAudio[next]:null;
-  if(emotion){
+  const character=Object.hasOwn(characterAudio,next)?characterAudio[next]:null;
+  if(character){
    voiceBusy=true;
    const fallback=()=>{
     if(request!==audioRequest||player.onerror!==fallback)return;
@@ -121,7 +152,7 @@ function speak(t, announce=false, more=[], callbacks={}){
    };
    player.onerror=fallback;
    player.onended=()=>{if(request===audioRequest)part();};
-   player.src=emotion;
+   player.src=character;
    window.HanalBgm?.narration(true);
    player.play().catch(fallback);
    return true;
@@ -1199,24 +1230,31 @@ function paintBookPet(){
   c.font='126px system-ui,sans-serif';c.textAlign='center';c.fillText(pets[view.species]?.icon||'🥚',144,164);
  }
 }
+// Keep book voices separate from quiz words even when the written line is the same.
+const bookVoice=(key,fallback)=>audioClip('bookvoice:'+key)?'bookvoice:'+key:fallback;
+function linkedBookLine(place,index,text){
+ const exact=place.actions[index]?.[2]===text;
+ return exact?bookVoice('route:'+bookPage.place.slice(6)+':'+index,'quiz:text:'+text):'quiz:text:'+text;
+}
 function narrateBook(allChoices=false){
  const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
  $('book-audio-note').textContent='';
  if(bookPage.place?.startsWith('story-')){
-  if(action)speak('quiz:text:'+storyText(place,action));
+  if(action)speak(linkedBookLine(place,bookPage.action,storyText(place,action)));
   else if(allChoices===true){
    const start=(bookPage.spread||0)*routeSpreadSize;
-   const keys=place.actions.slice(start,start+routeSpreadSize).map(line=>'quiz:text:'+line[2]);
+   const keys=place.actions.slice(start,start+routeSpreadSize).map((line,i)=>linkedBookLine(place,start+i,line[2]));
    if(keys.length)speak(keys[0],false,keys.slice(1));
-  }
+  }else if(audioClip('bookvoice:linked-where'))speak('bookvoice:linked-where');
  }else if(action){
   const pet=bookPage.saved?bookPage.pet:currentBookPet();
-  if(pet&&pet.name!=='한알'){
+  const text=storyText(place,action),known='한알이 '+place.label+'에서 '+action[2];
+  if(text!==known||(pet&&pet.name!=='한알')){
    if(state.muted)return;
-   if(!speak(storyText(place,action)))$('book-audio-note').textContent='이름을 넣은 문장은 기기의 한국어 음성이 있으면 들을 수 있어요.';
-  }else speak('book:read:'+bookPage.place+':'+bookPage.action);
- }else if(place)speak('book:action:'+bookPage.place);
- else speak('book:where');
+   if(!speak(text))$('book-audio-note').textContent='이름을 넣은 문장은 기기의 한국어 음성이 있으면 들을 수 있어요.';
+  }else speak(bookVoice('read:'+bookPage.place+':'+bookPage.action,'book:read:'+bookPage.place+':'+bookPage.action));
+ }else if(place)speak(bookVoice('action:'+bookPage.place,'book:action:'+bookPage.place));
+ else speak(bookVoice('where','book:where'));
 }
 function bookChoice(icon,label,click){
  const button=document.createElement('button'),img=document.createElement('span'),text=document.createElement('strong');
@@ -1332,7 +1370,7 @@ $('diary-save').onclick=()=>{
  }))return;
  bookPage.saved=true;bookPage.pet=pet;garden();renderBook();renderDiary();
  $('diary-status').textContent=canSave?'우리 이야기를 그림책에 붙였어!':'이 브라우저에서는 지금 창에서만 볼 수 있어요.';
- speak('book:saved');$('book-new').focus();
+ speak(bookVoice('saved','book:saved'));$('book-new').focus();
 };
 if(state.at>=8&&(!state.species||!state.growth))change(ensureHatched);
 window.addEventListener('hanal-pet-art-ready',garden);

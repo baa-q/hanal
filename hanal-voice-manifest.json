@@ -1,0 +1,212 @@
+[
+  {
+    "file": "hanal-hello.mp3",
+    "text": "안녕! 나랑 놀래?",
+    "keys": [
+      "emotion:hello"
+    ]
+  },
+  {
+    "file": "hanal-voice-quiz-count.mp3",
+    "text": "잘 들어 봐.",
+    "keys": [
+      "quiz:count"
+    ]
+  },
+  {
+    "file": "hanal-voice-quiz-consonant.mp3",
+    "text": "자음을 찾아봐.",
+    "keys": [
+      "quiz:consonant"
+    ]
+  },
+  {
+    "file": "hanal-voice-quiz-vowel.mp3",
+    "text": "모음을 찾아봐.",
+    "keys": [
+      "quiz:vowel"
+    ]
+  },
+  {
+    "file": "hanal-voice-quiz-combine.mp3",
+    "text": "차례로 골라 봐.",
+    "keys": [
+      "quiz:combine"
+    ]
+  },
+  {
+    "file": "hanal-voice-quiz-dex-short.mp3",
+    "text": "같은 글자를 찾아봐.",
+    "keys": [
+      "quiz:dex:short"
+    ]
+  },
+  {
+    "file": "hanal-voice-lesson-gift-extended.mp3",
+    "text": "글자를 차례로 골라 봐.",
+    "keys": [
+      "lesson:gift-extended:0",
+      "lesson:gift-extended:1",
+      "lesson:gift-extended:2",
+      "lesson:gift-extended:3"
+    ]
+  },
+  {
+    "file": "hanal-voice-pick-picture.mp3",
+    "text": "맞는 그림을 골라 봐.",
+    "keys": [
+      "lesson:read",
+      "lesson:sentence-read"
+    ]
+  },
+  {
+    "file": "hanal-voice-trail-check.mp3",
+    "text": "새 낱말을 읽어 봐.",
+    "keys": [
+      "trail:check"
+    ]
+  },
+  {
+    "file": "hanal-voice-trail-review.mp3",
+    "text": "낱말을 다시 읽어 봐.",
+    "keys": [
+      "trail:review"
+    ]
+  },
+  {
+    "file": "hanal-voice-lesson-simple.mp3",
+    "text": "받침을 골라 봐.",
+    "keys": [
+      "lesson:simple"
+    ]
+  },
+  {
+    "file": "hanal-voice-lesson-hard-single.mp3",
+    "text": "맞는 받침을 골라 봐.",
+    "keys": [
+      "lesson:hard-single"
+    ]
+  },
+  {
+    "file": "hanal-voice-lesson-hard-double.mp3",
+    "text": "겹받침을 골라 봐.",
+    "keys": [
+      "lesson:hard-double"
+    ]
+  },
+  {
+    "file": "hanal-voice-quiz-link.mp3",
+    "text": "두 글자를 이어 봐.",
+    "keys": [
+      "quiz:link"
+    ]
+  },
+  {
+    "file": "hanal-voice-listen-only-vowel.mp3",
+    "text": "어떤 모음이 들려?",
+    "keys": [
+      "listen-only:vowel"
+    ]
+  },
+  {
+    "file": "hanal-voice-lesson-sentence-build.mp3",
+    "text": "문장을 만들어 봐.",
+    "keys": [
+      "lesson:sentence-build"
+    ]
+  },
+  {
+    "file": "hanal-voice-lesson-story-two.mp3",
+    "text": "순서대로 골라 봐.",
+    "keys": [
+      "lesson:story-two"
+    ]
+  },
+  {
+    "file": "hanal-correct.mp3",
+    "text": "찾았어! 잘했어!",
+    "keys": [
+      "feedback:found",
+      "feedback:found2",
+      "feedback:found3",
+      "feedback:found4"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-heard.mp3",
+    "text": "잘 들었어!",
+    "keys": [
+      "feedback:heard"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-heard2.mp3",
+    "text": "맞았어!",
+    "keys": [
+      "feedback:heard2"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-heard3.mp3",
+    "text": "정답!",
+    "keys": [
+      "feedback:heard3"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-joined.mp3",
+    "text": "완성이야!",
+    "keys": [
+      "feedback:joined"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-joined2.mp3",
+    "text": "글자가 됐어!",
+    "keys": [
+      "feedback:joined2"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-joined3.mp3",
+    "text": "잘 만들었어!",
+    "keys": [
+      "feedback:joined3"
+    ]
+  },
+  {
+    "file": "hanal-hatch.mp3",
+    "text": "어? 나 나왔어!",
+    "keys": [
+      "feedback:hatch"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-gift.mp3",
+    "text": "선물 고마워!",
+    "keys": [
+      "feedback:gift"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-gift2.mp3",
+    "text": "마음에 들어!",
+    "keys": [
+      "feedback:gift2"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-gift3.mp3",
+    "text": "고마워!",
+    "keys": [
+      "feedback:gift3"
+    ]
+  },
+  {
+    "file": "hanal-voice-feedback-retry.mp3",
+    "text": "한 번 더!",
+    "keys": [
+      "feedback:retry"
+    ]
+  }
+]
