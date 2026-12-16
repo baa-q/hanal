@@ -28,20 +28,6 @@
     ]
   },
   {
-    "file": "hanal-voice-quiz-combine.mp3",
-    "text": "차례로 골라 봐.",
-    "keys": [
-      "quiz:combine"
-    ]
-  },
-  {
-    "file": "hanal-voice-quiz-dex-short.mp3",
-    "text": "같은 글자를 찾아봐.",
-    "keys": [
-      "quiz:dex:short"
-    ]
-  },
-  {
     "file": "hanal-voice-lesson-gift-extended.mp3",
     "text": "글자를 차례로 골라 봐.",
     "keys": [
