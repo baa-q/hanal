@@ -46,7 +46,8 @@ body[data-egg="true"] .scene-art::after{content:"";position:absolute;inset:-8% -
 #child-color .child-object{background-image:var(--paint-brush)}
 #child-book .child-object{background-image:var(--paint-book)}
 .child-place strong{position:relative;margin-top:-10px;min-width:108px;padding:5px 19px 7px;font:900 clamp(1.08rem,5vw,1.5rem)/1.2 'Noto Serif CJK KR',ui-serif,serif;background:var(--paint-plaque) center / 100% 100% no-repeat}
-#child-grown{justify-self:end;min-height:42px;background:#fff0c9ba;border:0;color:#4a3019;font-size:.75rem;border-radius:41% 49% 41% 43%;text-decoration:underline;text-underline-offset:3px;padding:0 11px}
+.child-home-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#child-bgm,#child-grown{min-height:42px;background:#fff0c9ba;border:0;color:#4a3019;font-size:.75rem;border-radius:41% 49% 41% 43%;text-decoration:underline;text-underline-offset:3px;padding:0 11px}
 .adult-sound{display:flex;align-items:center;gap:8px}
 .adult-sound :is(#sound,#hanal-bgm){min-height:39px;padding:6px 10px}
 @media(max-height:545px) and (orientation:portrait){#child-home-title{min-height:50px}.child-object{height:clamp(70px,17svh,124px)}.world-hud{min-height:45px}#world-menu.child-home-link{min-height:43px;width:58px}}
@@ -140,3 +141,5 @@ body[data-tab="play"].sentence-work #choices button{font-size:clamp(.9rem,4vw,1.
  body[data-tab="play"].sentence-work main{padding-bottom:max(12px,env(safe-area-inset-bottom))}
  body[data-tab="play"].sentence-work .pet-scene.speaking .scene-art{max-width:calc(20svh * 288 / 208)}
 }
+
+#child-bgm{text-decoration:none}

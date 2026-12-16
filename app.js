@@ -92,7 +92,7 @@ function stopSound(){
 }
 let audioRequest=0;
 const audioClip=k=>globalThis.HanalBookVoice?.[k]||globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
-// Only speaking-character lines belong here. Hangul samples and storybook recordings use their existing libraries.
+// The approved character performs the directions and reactions. Quiz targets have their own child-tone recordings.
 const characterAudio=Object.freeze({
  "emotion:hello": "./hanal-hello.mp3",
  "quiz:count": "./hanal-voice-quiz-count.mp3",
@@ -134,11 +134,11 @@ const characterAudio=Object.freeze({
 function speak(t, announce=false, more=[], callbacks={}){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;player.onerror=null;
- const queue=[t,...more];
+ const queue=[t,...more],quizSpeech=tab==='play'||tab==='word-quiz';
  function part(){
   if(request!==audioRequest)return false;
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
-  const next=queue.shift(),clip=audioClip(next);
+  const next=queue.shift(),clip=(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
   const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
   const character=Object.hasOwn(characterAudio,next)?characterAudio[next]:null;
   if(character){
@@ -996,7 +996,7 @@ function playQuestion(fromButton=false,fromHome=false){
  if(tab!=='play'||!quiz||(done&&!fromButton))return;
  if(state.muted&&(!fromButton||!unmuteReading()))return;
  const q=quiz,narration=q.narration,visual=mainVisual;
- const narrationKey=audioClip(narration)?narration:q.prompt;
+ const narrationKey=Object.hasOwn(characterAudio,narration)||audioClip(narration)?narration:q.prompt;
  const speech=[narrationKey,...(q.tail||[])];
  if(fromHome&&!greetedThisVisit){
   greetedThisVisit=true;
@@ -1238,23 +1238,33 @@ function linkedBookLine(place,index,text){
 }
 function narrateBook(allChoices=false){
  const place=getPlace(bookPage.place),action=currentBookAction(place,bookPage.action);
- $('book-audio-note').textContent='';
+ const note=$('book-audio-note');
+ note.textContent='';
+ if(state.muted||document.visibilityState==='hidden')return;
+ const read=(key,rest=[],fallback='소리가 안 나면 다시 듣기를 눌러 주세요.')=>
+  speak(key,false,rest,{failed:()=>{note.textContent=fallback;}});
  if(bookPage.place?.startsWith('story-')){
-  if(action)speak(linkedBookLine(place,bookPage.action,storyText(place,action)));
+  if(action)read(linkedBookLine(place,bookPage.action,storyText(place,action)));
   else if(allChoices===true){
    const start=(bookPage.spread||0)*routeSpreadSize;
    const keys=place.actions.slice(start,start+routeSpreadSize).map((line,i)=>linkedBookLine(place,start+i,line[2]));
-   if(keys.length)speak(keys[0],false,keys.slice(1));
-  }else if(audioClip('bookvoice:linked-where'))speak('bookvoice:linked-where');
+   if(keys.length)read(keys[0],keys.slice(1));
+  }else if(audioClip('bookvoice:linked-where'))read('bookvoice:linked-where');
  }else if(action){
   const pet=bookPage.saved?bookPage.pet:currentBookPet();
   const text=storyText(place,action),known='한알이 '+place.label+'에서 '+action[2];
+  const baked=bookVoice('read:'+bookPage.place+':'+bookPage.action,'book:read:'+bookPage.place+':'+bookPage.action);
   if(text!==known||(pet&&pet.name!=='한알')){
-   if(state.muted)return;
-   if(!speak(text))$('book-audio-note').textContent='이름을 넣은 문장은 기기의 한국어 음성이 있으면 들을 수 있어요.';
-  }else speak(bookVoice('read:'+bookPage.place+':'+bookPage.action,'book:read:'+bookPage.place+':'+bookPage.action));
- }else if(place)speak(bookVoice('action:'+bookPage.place,'book:action:'+bookPage.place));
- else speak(bookVoice('where','book:where'));
+   // A custom name may use a local Korean system voice. Keep the recorded
+   // adult narration available instead of staying silent if that voice is absent.
+   speak(text,false,[],{failed:()=>{
+    if(!audioClip(baked)){note.textContent='이름을 넣은 문장은 기기의 한국어 음성이 있으면 들을 수 있어요.';return;}
+    read(baked);
+    note.textContent='기기에 한국어 음성이 없으면 녹음된 이야기의 이름으로 읽어요.';
+   }});
+  }else read(baked);
+ }else if(place)read(bookVoice('action:'+bookPage.place,'book:action:'+bookPage.place));
+ else read(bookVoice('where','book:where'));
 }
 function bookChoice(icon,label,click){
  const button=document.createElement('button'),img=document.createElement('span'),text=document.createElement('strong');
@@ -1336,17 +1346,20 @@ function openDiary(narrate,trailPack=null,free=false){
  if(narrate){$('diary-title').focus({preventScroll:true});narrateBook();}
 }
 $('diary-audio').onclick=()=>narrateBook(true);
+function stopBookOnExit(){if(tab==='diary'){audioRequest++;stopSound();}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopBookOnExit();});
+window.addEventListener('pagehide',stopBookOnExit);
 $('book-back').onclick=()=>{
  $('diary-status').textContent='';
  const linked=bookPage.place?.startsWith('story-');
  if(!bookPage.place){showChildHome();return;}
- if(bookPage.saved&&!linked){openDiary(false,bookPage.lesson,!bookPage.lesson);goBookFocus(false);return;}
+ if(bookPage.saved&&!linked){openDiary(true,bookPage.lesson,!bookPage.lesson);goBookFocus(false);return;}
  if(bookPage.action!==null){bookPage.action=null;bookPage.saved=false;bookPage.pet=null;}else bookPage.place=null;
  renderBook();narrateBook();goBookFocus(false);
 };
 function turnBook(direction){
  bookPage.spread=(bookPage.spread||0)+direction;
- renderBook();
+ renderBook();narrateBook(true);
  (direction>0?$('book-prev'):$('book-next')).focus({preventScroll:true});
 }
 $('book-prev').onclick=()=>turnBook(-1);

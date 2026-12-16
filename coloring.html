@@ -180,6 +180,7 @@ header a.story-icon{width:60px;height:51px;box-shadow:none;border:0;background:u
   <div><span class="guide-kicker">한알 · 색칠동화책</span><h2 id="color-grown-title" tabindex="-1">어른 도움책</h2></div>
   <button type="submit" aria-label="어른 도움책 닫기">닫기</button>
  </form>
+ <p class="guide-voice-note" style="margin:0 0 .65em;font-size:.85em">이야기 목소리는 AI로 미리 만들었어요.</p>
  <details class="guide-fold guide-sound" name="color-guide-fold">
   <summary><span class="guide-icon" aria-hidden="true"></span><span><strong>소리</strong><small>배경음악 켜고 끄기</small></span><span class="guide-arrow" aria-hidden="true"></span></summary>
   <div class="guide-body"><div class="guide-switch"><button id="hanal-bgm" type="button" aria-pressed="true" aria-label="배경음악 끄기">♪</button><span>배경음악</span></div></div>
@@ -300,19 +301,25 @@ const story=[
  '거북이가 별을 꼭 안았어요. “고마워, 친구들아!” 그날 밤, 별이 친구들의 길을 밝혀 주었어요.'
 ];
 let current=0, color=colors[0][1], data={}; const undo=Object.create(null);
-// One recording per page, composed of narrator and animal dialogue. Start
-// the first recording on a tap; page turns then continue the read-along.
+// Each page has an adult narrator and animal dialogue in one recording.
+// Try at entry; if the browser blocks autoplay, retry on the first book tap.
 const readButton=$('color-read-again'),readStatus=$('color-read-status');
-let colorNarration=null,readAlong=false;
+const readingPreferenceKey='hangul-al-friend.v1';
+let colorNarration=null,hasReadPage=false,readingRequested=false;
+function narrationMuted(){
+ try{return JSON.parse(localStorage.getItem(readingPreferenceKey)||'null')?.muted===true;}
+ catch{return false;}
+}
 function stopReading(){
  const active=colorNarration;colorNarration=null;
  if(active){active.pause();active.removeAttribute('src');active.load();}
  readButton.removeAttribute('data-reading');
  globalThis.HanalBgm?.narration(false);
 }
-function readCurrentPage(){
+function readCurrentPage({manual=false,opening=false}={}){
  stopReading();
- if(document.visibilityState==='hidden')return;
+ if(document.visibilityState==='hidden'||(!manual&&narrationMuted()))return;
+ readingRequested=true;
  const page=current,audio=new Audio();
  colorNarration=audio;
  audio.src=new URL('./color-story-'+(page+1)+'.mp3?v=1',document.baseURI).href;
@@ -321,16 +328,26 @@ function readCurrentPage(){
  const finish=(failed)=>{
   if(audio!==colorNarration)return;
   stopReading();
-  if(failed)readStatus.textContent='소리가 안 나면 다시 듣기를 한 번 더 눌러 주세요.';
+  if(failed&&!opening)readStatus.textContent='소리가 안 나면 다시 듣기를 한 번 더 눌러 주세요.';
  };
  audio.addEventListener('ended',()=>finish(false),{once:true});
  audio.addEventListener('error',()=>finish(true),{once:true});
  audio.play().then(()=>{
   if(audio!==colorNarration)return;
+  hasReadPage=true;
   readStatus.textContent=(page+1)+'장을 읽어요.';
  },()=>finish(true));
 }
-readButton.addEventListener('click',()=>{readAlong=true;readCurrentPage();});
+readButton.addEventListener('click',()=>readCurrentPage({manual:true}));
+document.addEventListener('DOMContentLoaded',()=>{
+ if(!readingRequested)readCurrentPage({opening:true});
+},{once:true});
+// Keep the retry in the trusted click handler. Page arrows and replay
+// already launch their own recording, and settings/navigation stay quiet.
+document.querySelector('.workspace').addEventListener('click',e=>{
+ if(e.isTrusted&&!hasReadPage&&e.target.closest('#picture,#palette,.story,#page-number'))readCurrentPage();
+});
+window.addEventListener('storage',e=>{if(e.key===readingPreferenceKey&&narrationMuted())stopReading();});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopReading();});
 window.addEventListener('pagehide',stopReading);
 
@@ -695,7 +712,7 @@ function paint(el){paintPart(el.dataset.part,el.getAttribute('aria-label'),el);}
 function repaint(){
  if(activeRaster)renderRaster();else showFallback(scenes[current]);bump();
 }
-function turn(i){const changed=i!==current;current=i;status('');draw();if(changed&&readAlong)readCurrentPage();}
+function turn(i){const changed=i!==current;current=i;status('');draw();if(changed)readCurrentPage();}
 $('prev-page').onclick=()=>{if(current>0)turn(current-1);};
 $('next-page').onclick=()=>turn((current+1)%scenes.length);
 scenes.forEach(([name,icon],i)=>{
@@ -740,6 +757,6 @@ else window.addEventListener('resize',()=>renderRaster());
 draw();
 })();
 </script>
-<script src="./bgm.js?v=1" defer></script>
+<script src="./bgm.js?v=2" defer></script>
 </body>
 </html>
