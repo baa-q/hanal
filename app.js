@@ -92,6 +92,14 @@ function stopSound(){
 }
 let audioRequest=0;
 const audioClip=k=>globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
+const emotionAudio={
+ 'emotion:hello':'./hanal-hello.mp3',
+ 'feedback:found':'./hanal-correct.mp3',
+ 'feedback:found2':'./hanal-correct.mp3',
+ 'feedback:found3':'./hanal-correct.mp3',
+ 'feedback:found4':'./hanal-correct.mp3',
+ 'feedback:hatch':'./hanal-hatch.mp3'
+};
 function speak(t, announce=false, more=[], callbacks={}){
  if(state.muted)return false;
  const request=++audioRequest;stopSound();player.onended=null;player.onerror=null;
@@ -101,6 +109,23 @@ function speak(t, announce=false, more=[], callbacks={}){
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
   const next=queue.shift(),clip=audioClip(next);
   const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
+  const emotion=Object.hasOwn(emotionAudio,next)?emotionAudio[next]:null;
+  if(emotion){
+   voiceBusy=true;
+   const fallback=()=>{
+    if(request!==audioRequest||player.onerror!==fallback)return;
+    player.onerror=clip?failure:null;
+    if(!clip){part();return;}
+    player.src='data:audio/mpeg;base64,'+clip;
+    player.play().catch(failure);
+   };
+   player.onerror=fallback;
+   player.onended=()=>{if(request===audioRequest)part();};
+   player.src=emotion;
+   window.HanalBgm?.narration(true);
+   player.play().catch(fallback);
+   return true;
+  }
   if(clip){
    voiceBusy=true;
    player.onerror=failure;
@@ -491,7 +516,7 @@ function showTrail(){
  if(!desc){stageMenu();return;}
  showMission(routeQuestion(desc,routes.get(active.pack,active.rev),active.position));
 }
-function startTrail(resume=false){
+function startTrail(resume=false,fromHome=false){
  const freshStart=!resume||!state.early.trail;
  if(!change(s=>{
   if(freshStart){
@@ -502,7 +527,7 @@ function startTrail(resume=false){
   }
   s.early.open=true;
  }))return;
- mode='trail';chapter=null;openTab('play');showTrail();playQuestion();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();
+ mode='trail';chapter=null;openTab('play');showTrail();playQuestion(false,fromHome);$('play-title').setAttribute('tabindex','-1');$('play-title').focus();
 }
 function startReview(){
  const id=pendingReview();if(!id)return;
@@ -642,7 +667,7 @@ function renderDex(){
  $('dex-grid').replaceChildren(...els);
  for(const k of ['consonants','vowels'])$(k).setAttribute('aria-pressed',String(set===k));
 }
-const reactionLines={"feedback:found":"잘했어!","feedback:found2":"맞았어!","feedback:found3":"바로 그거야!","feedback:found4":"멋져!","feedback:heard":"잘 들었어!","feedback:heard2":"맞았어!","feedback:heard3":"정답!","feedback:joined":"완성이야!","feedback:joined2":"글자가 됐어!","feedback:joined3":"잘 만들었어!","feedback:hatch":"짜잔, 태어났어!","feedback:gift":"선물 고마워!","feedback:gift2":"마음에 들어!","feedback:gift3":"고마워!","feedback:retry":"한 번 더!"};
+const reactionLines={"feedback:found":"찾았어! 잘했어!","feedback:found2":"찾았어! 잘했어!","feedback:found3":"찾았어! 잘했어!","feedback:found4":"찾았어! 잘했어!","feedback:heard":"잘 들었어!","feedback:heard2":"맞았어!","feedback:heard3":"정답!","feedback:joined":"완성이야!","feedback:joined2":"글자가 됐어!","feedback:joined3":"잘 만들었어!","feedback:hatch":"어? 나 나왔어!","feedback:gift":"선물 고마워!","feedback:gift2":"마음에 들어!","feedback:gift3":"고마워!","feedback:retry":"한 번 더!"};
 const reactionGroups={
  found:['found','found2','found3','found4'],
  heard:['heard','heard2','heard3'],
@@ -935,11 +960,19 @@ $('continue').onclick=()=>{
  }else{nextStory();if(tab==='diary'){narrateBook();$('diary-title').focus();}else playQuestion();}
  $('choices').querySelector('button')?.focus();
 };
-function playQuestion(fromButton=false){
+let greetedThisVisit=false;
+function playQuestion(fromButton=false,fromHome=false){
  if(tab!=='play'||!quiz||(done&&!fromButton))return;
  if(state.muted&&(!fromButton||!unmuteReading()))return;
  const q=quiz,narration=q.narration,visual=mainVisual;
- if(!speak(audioClip(narration)?narration:q.prompt,true,q.tail||[],{
+ const narrationKey=audioClip(narration)?narration:q.prompt;
+ const speech=[narrationKey,...(q.tail||[])];
+ if(fromHome&&!greetedThisVisit){
+  greetedThisVisit=true;
+  speech.unshift('emotion:hello');
+ }
+ const [first,...rest]=speech;
+ if(!speak(first,true,rest,{
   complete:()=>{if(tab!=='play'||quiz!==q||mainVisual!==visual||done)return;mainHeard=true;mainListenControls();},
   failed:()=>{if(tab==='play'&&quiz===q&&canUseVisualMain())setFeedbackLine('feedback','소리가 안 나면 글자로 풀어 봐요.');}
  }))return;
@@ -948,14 +981,14 @@ function playQuestion(fromButton=false){
 $('listen').onclick=()=>playQuestion(true);
 $('listen-visual').onclick=visualMainQuestion;
 $('hint-audio').onclick=()=>{if(quiz.hint)speak(quiz.hint);};
-function resumeStory(){
+function resumeStory(fromHome=false){
  if(state.early.open)change(s=>{s.early.open=false;});
  const refresh=mode!=='story'||tab!=='play';
  mode='story';chapter=null;openTab('play');if(refresh)nextStory();
- if(tab==='diary')narrateBook();else playQuestion();
+ if(tab==='diary')narrateBook();else playQuestion(false,fromHome);
 }
-$('play-tab').onclick=resumeStory;
-$('resume-story').onclick=resumeStory;
+$('play-tab').onclick=()=>resumeStory();
+$('resume-story').onclick=()=>resumeStory();
 $('stage-tab').onclick=stageMenu;
 $('trail-resume').onclick=()=>startTrail(true);
 $('trail-review').onclick=startReview;
@@ -1321,9 +1354,9 @@ function showChildHome(){
 $('world-menu').addEventListener('click',showChildHome);
 $('child-play').addEventListener('click',()=>{
  childHome.close();
- if(tab==='play'){playQuestion();return;}
- if(state.course>=HangulCourse.total&&state.at>=8){startTrail(Boolean(state.early.open&&state.early.trail));return;}
- resumeStory();
+ if(tab==='play'){playQuestion(false,true);return;}
+ if(state.course>=HangulCourse.total&&state.at>=8){startTrail(Boolean(state.early.open&&state.early.trail),true);return;}
+ resumeStory(true);
 });
 $('child-book').addEventListener('click',()=>{childHome.close();openDiary(true,null,true);});
 // Keep the forest home behind settings. Close both layers only when entering a different activity.
