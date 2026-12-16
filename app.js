@@ -1,5 +1,29 @@
 'use strict';
 const $=id=>document.getElementById(id);
+let ownerTapCount=0,ownerTapTime=0;
+const ownerCodeDialog=$('owner-code-dialog'),ownerCodeInput=$('owner-code-input');
+$('world-drawer-title').addEventListener('click',()=>{
+ if(!$('world-drawer').open||ownerCodeDialog.open)return;
+ const now=performance.now();
+ if(now-ownerTapTime>4000)ownerTapCount=0;
+ ownerTapTime=now;
+ if(++ownerTapCount!==22)return;
+ ownerTapCount=0;ownerCodeInput.value='';$('owner-code-result').textContent='';
+ ownerCodeDialog.showModal();ownerCodeInput.focus();
+});
+$('world-drawer').addEventListener('close',()=>{ownerTapCount=0;});
+$('owner-code-cancel').onclick=()=>ownerCodeDialog.close();
+$('owner-code-form').onsubmit=event=>{
+ event.preventDefault();
+ if(ownerCodeInput.value.trim().toLowerCase()!=='sijijeong'){
+  $('owner-code-result').textContent='코드를 다시 확인해 주세요.';ownerCodeInput.select();return;
+ }
+ try{sessionStorage.setItem('hanal:local-review','v47');}catch{
+  $('owner-code-result').textContent='이 브라우저에서 검수실을 열 수 없어요.';return;
+ }
+ location.assign('./audio-review.html?v=47');
+ ownerCodeDialog.close();
+};
 const KEY='hangul-al-friend.v1';
 const bookData=globalThis.HanalStorybook, routes=globalThis.HanalTrail;
 const pets={penguin:{name:'펭귄',icon:'🐧'},duck:{name:'오리',icon:'🦆'},turtle:{name:'거북이',icon:'🐢'},
@@ -115,7 +139,7 @@ function speak(t, announce=false, more=[], callbacks={}){
    player.src='data:audio/mpeg;base64,'+clip;
    player.onended=()=>{if(request===audioRequest)part();};
    window.HanalBgm?.narration(true);
-   player.play().catch(failure);return true;
+   player.play().then(()=>{if(request===audioRequest)callbacks.started?.(next);},failure);return true;
   }
   if(tab!=='diary'||typeof next!=='string'||next.includes(':')){failure();return false;}
   const engine=window.speechSynthesis, voice=engine?.getVoices().find(v=>v.localService&&/^ko(?:[-_]|$)/i.test(v.lang));
@@ -139,9 +163,9 @@ function choiceVoice(value){
  if(letters.length&&letters.every(k=>audioClip(k)))return letters;
  return [];
 }
-function sayChoice(value,after=[]){
+function sayChoice(value,after=[],callbacks={}){
  const [first,...rest]=[...choiceVoice(value),...after];
- return first?speak(first,false,rest):false;
+ return first?speak(first,false,rest,callbacks):false;
 }
 function soundButton(){
  $('sound').setAttribute('aria-pressed',String(!state.muted));
@@ -311,13 +335,28 @@ function editPetName(){
  form.dataset.species=species;form.hidden=false;
  input.value=state.petNames[species]||'';input.focus();
 }
+function paintHatchReveal(){
+ const dialog=$('child-name-dialog'),species=dialog.dataset.species;
+ if(!dialog.open||!species)return;
+ const canvas=$('child-hatch-art'),c=canvas.getContext('2d');
+ c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,canvas.width,canvas.height);
+ // Pull the actual newborn sprite (stage 2), not the larger growth stage behind the dialog.
+ const sea=seaKinds.includes(species);
+ c.setTransform(canvas.width/208,0,0,canvas.height/156,-canvas.width*(144-104)/208,-canvas.height*(105-78)/156);
+ if(!globalThis.HanalWatercolor?.paint(c,species,2,sea)){
+  c.setTransform(1,0,0,1,0,0);c.textAlign='center';c.textBaseline='middle';
+  c.font='144px system-ui,sans-serif';c.fillText(pets[species].icon,canvas.width/2,canvas.height/2);
+ }
+}
+window.addEventListener('hanal-pet-art-ready',paintHatchReveal);
 function offerChildName(){
  const species=petView().species,dialog=$('child-name-dialog');
  if(!species||state.petNames[species]||dialog.open)return false;
  cancelAutoNext();
  dialog.dataset.species=species;
+ dialog.dataset.habitat=seaKinds.includes(species)?'sea':'island';
  $('child-name-input').value='';$('child-name-save').disabled=true;
- dialog.showModal();$('child-name-title').focus({preventScroll:true});
+ dialog.showModal();paintHatchReveal();$('child-name-title').focus({preventScroll:true});
  return true;
 }
 $('child-name-input').oninput=()=>{$('child-name-save').disabled=!cleanName($('child-name-input').value);};
@@ -676,7 +715,7 @@ const reactionGroups={
  gift:['gift','gift2','gift3']
 };
 const reactionTurns=Object.create(null);
-function react(key,prefix='',read=true,more=[],choice=null){
+function react(key,prefix='',read=true,more=[],choice=null,onReactionStart=null){
  const group=reactionGroups[key];
  if(group){
   const count=reactionTurns[key]||0;
@@ -687,8 +726,9 @@ function react(key,prefix='',read=true,more=[],choice=null){
  setFeedbackLine('feedback',prefix.trim().endsWith('완성!')?prefix.trim():prefix+line,true);
  const combine=quiz?.combine&&['joined','joined2','joined3','hatch'].includes(key)?'combine:'+key:null;
  const voice=combine||(audioClip(id)?id:line);
- if(choice!==null)sayChoice(choice,read?[voice,...more]:[]);
- else if(read)speak(voice,false,more);
+ const callbacks=onReactionStart?{started:clip=>{if(clip===voice)onReactionStart();}}:{};
+ if(choice!==null)sayChoice(choice,read?[voice,...more]:[],callbacks);
+ else if(read)speak(voice,false,more,callbacks);
 }
 function clearPetWork(){
  const host=$('pet-work');host.replaceChildren();host.hidden=true;host.className='pet-work';
@@ -756,7 +796,7 @@ function fillAnswerSlot(value,right){
  slot.setAttribute('aria-label',value+(right?', 맞았어요':', 다시 골라요'));
  return true;
 }
-// A correct answer remains visible until its voice finishes plus five visible seconds.
+// Count from the start of positive feedback, pausing for overlays or a hidden tab.
 let autoNextTimer=null,autoNextButton=null,autoNextLabel='',autoNextReset=null;
 function cancelAutoNext(){
  clearInterval(autoNextTimer);
@@ -765,29 +805,28 @@ function cancelAutoNext(){
 }
 window.addEventListener('pagehide',cancelAutoNext);
 document.addEventListener('visibilitychange',()=>autoNextReset?.());
-function queueAutoNext(button,stillCurrent){
+function queueAutoNext(button,stillCurrent,reactionStarted){
  cancelAutoNext();
  autoNextButton=button;autoNextLabel=button.textContent;
  let readyAt=null;
  autoNextReset=()=>{readyAt=null;button.textContent=autoNextLabel;};
  const tick=()=>{
   if(!stillCurrent()||button.hidden){cancelAutoNext();return;}
-  if(voiceBusy||document.hidden||document.querySelector('dialog[open]')){
+  if((voiceBusy&&!reactionStarted())||document.hidden||document.querySelector('dialog[open]')){
    readyAt=null;button.textContent=autoNextLabel;return;
   }
   const now=performance.now();
   readyAt??=now+5000;
   const seconds=Math.ceil((readyAt-now)/1000);
-  if(seconds<=0){cancelAutoNext();button.click();return;}
-  const label=autoNextLabel+' ('+seconds+'초)';
+  if(seconds<=0&&!voiceBusy){cancelAutoNext();button.click();return;}
+  const label=autoNextLabel+' ('+Math.max(0,seconds)+'초)';
   if(button.textContent!==label)button.textContent=label;
  };
  autoNextTimer=setInterval(tick,80);tick();
 }
 let done=false, stamp=null, startedAudio=false, mainHeard=false, mainVisual=false;
-const hearingPrompts=new Set(['quiz:consonant','quiz:vowel','lesson:simple','lesson:hard-single','lesson:hard-double','listen-only:vowel']);
-const needsHearing=q=>!!q&&(q.dots||q.gift||q.combine||hearingPrompts.has(q.narration));
-const canUseVisualMain=()=>needsHearing(quiz)&&!quiz?.letterCards&&!mainHeard&&!mainVisual;
+// Only existing counting and letter-composition alternatives are independent visual tasks.
+const canUseVisualMain=()=>Boolean(quiz?.dots||quiz?.combine)&&!mainHeard&&!mainVisual;
 function mainListenControls(){
  const hasQuietOption=canUseVisualMain();
  $('listen').textContent=state.muted?'소리 켜고 듣기':hasQuietOption||!startedAudio?'들어 보기':'다시 듣기';
@@ -796,9 +835,9 @@ function mainListenControls(){
 function visualMainQuestion(){
  if(!canUseVisualMain()||done)return;
  audioRequest++;stopSound();mainVisual=true;
- const word=quiz.dots?[...quiz.id].join(' · '):quiz.mark||quiz.word||quiz.learn;
+ const word=quiz.dots?[...quiz.id].join(' · '):quiz.word;
  fillLessonCard({...quiz,card:word});
- const prompt=quiz.dots?'글자 조각이 몇 개일까?':quiz.gift?'위 글자를 차례대로 골라요.':quiz.combine?'위 글자를 보고 자음과 모음을 골라요.':'위 글자를 보고 고르세요.';
+ const prompt=quiz.dots?'글자 조각이 몇 개일까?':'위 글자를 보고 자음과 모음을 골라요.';
  setFeedbackLine('feedback',prompt);
  $('lesson-card').tabIndex=-1;
  $('lesson-card').focus({preventScroll:true});
@@ -810,6 +849,7 @@ function paintQuizStep(q,hatched=false){
  el.textContent=hatched?'03 · 부화했어요!':(practice?'연습 · ':'')+label;
  el.title=q.step+' · '+petSpeaker();
 }
+const readsWordUnaided=q=>!!q&&(q.unit===5||['lesson:read','trail:check','trail:review'].includes(q.narration));
 function showMission(q){cancelAutoNext();quiz=q;mainHeard=false;mainVisual=false;
  document.body.classList.toggle('sentence-work',['lesson:sentence-build','lesson:story-two','lesson:sentence-read'].includes(q.narration));
  document.body.classList.toggle('short-listening',!!q.dots);stamp={epoch:state.epoch,at:state.at,word:state.word,course:state.course,early:state.early.position,trail:state.early.trail?.position,cycle:state.early.trail?.cycle};done=false;assembled=[];clearPetWork();
@@ -817,7 +857,7 @@ function showMission(q){cancelAutoNext();quiz=q;mainHeard=false;mainVisual=false
  fillLessonCard(q);
  $('route-focus').hidden=!q.routeFocus;
  $('route-focus').textContent=q.routeFocus?'이번 모험 자음 · '+q.routeFocus.join(' '):'';
- $('hint-audio').hidden=!q.hint||Boolean(q.check&&!state.early.tries[attemptKey(q)]);
+ $('hint-audio').hidden=readsWordUnaided(q)||!q.hint||Boolean(q.check&&!state.early.tries[attemptKey(q)]);
  $('hint-audio').textContent=q.hint?.startsWith('quiz:text:')?'문장 읽어주기':'낱말 읽어주기';
  setFeedbackLine('feedback','');$('continue').hidden=true;$('continue').textContent='다음 놀이 →';
  $('choices').classList.toggle('dot-choices',Boolean(q.dots));
@@ -887,7 +927,7 @@ function choose(btn,value){
   if(!change(s=>{s.early.tries[key]??=value===right?'alone':'retry';}))return;
  }
  if(value!==right){
-  if(quiz.check)$('hint-audio').hidden=false;
+  if(quiz.check&&!readsWordUnaided(quiz))$('hint-audio').hidden=false;
   if(quiz.mark)mark(quiz.mark,1);
   const firstMiss=!$('choices').querySelector('.try-again');
   btn.classList.add('try-again');
@@ -923,7 +963,10 @@ function choose(btn,value){
  const hatch=hatchNow||!quiz.route&&mode==='story'&&stamp.at===7||mode==='chapter'&&chapter.kind==='combine'&&chapter.index===chapter.end-1;
  if(hatch&&mode==='chapter')chapter.hatched=true;
  garden();showPetWork(value,{complete:true});
- const reward=(kind,prefix='',tail=[])=>react(kind,prefix,true,tail,value);
+ let reactionStarted=false;
+ const markReaction=()=>{reactionStarted=true;};
+ const reward=(kind,prefix='',tail=[])=>react(kind,prefix,true,tail,value,markReaction);
+ const naming=hatch&&mode==='story'&&offerChildName();
  if(hatch&&mode==='story'){
   paintQuizStep(quiz,true);
   reward('hatch');
@@ -933,20 +976,20 @@ function choose(btn,value){
  }else if(quiz.letterCards)reward('heard2');
  else if(mode==='practice')reward('found');
  else if(quiz.gift)reward('gift',quiz.word+' 완성! ');
- else if(quiz.narration==='listen-only:vowel')reward('found','',['library:'+quiz.word]);
- else if(quiz.hint?.startsWith('quiz:text:'))react('found','',true,[quiz.hint]);
+ else if(quiz.narration==='listen-only:vowel')react('found','',true,[],quiz.word,markReaction);
+ else if(quiz.hint?.startsWith('quiz:text:'))react('found','',true,[quiz.hint],null,markReaction);
  else if(quiz.word&&!quiz.word.includes(' '))reward('joined',quiz.word+' 완성! ');
  else reward(quiz.dots?'heard':'found');
  if(quiz.check){
   const blind=state.early.tries[key]==='alone';
   setFeedbackLine('feedback',blind?'혼자 읽었네!':'다시 읽고 찾았네!',true);
-  $('hint-audio').hidden=false;
+  $('hint-audio').hidden=readsWordUnaided(quiz);
  }
  if(mode==='review'||mode==='trail'&&!state.early.open||mode==='chapter'&&chapter.index+1>=chapter.end)$('continue').textContent=mode==='trail'&&quiz.routeRev===4?'그림책 열기 →':'단계 고르기 →';
- $('continue').hidden=false;const naming=hatch&&mode==='story'&&offerChildName();
+ $('continue').hidden=false;
  if(!naming)$('continue').focus();
  const solvedMission=quiz;
- queueAutoNext($('continue'),()=>tab==='play'&&done&&quiz===solvedMission);
+ queueAutoNext($('continue'),()=>tab==='play'&&done&&quiz===solvedMission,()=>reactionStarted);
 }
 function stageMenu(){
  audioRequest++;stopSound();openTab('stages');$('stages-title').focus();
@@ -987,7 +1030,7 @@ function playQuestion(fromButton=false,fromHome=false){
 }
 $('listen').onclick=()=>playQuestion(true);
 $('listen-visual').onclick=visualMainQuestion;
-$('hint-audio').onclick=()=>{if(quiz.hint)speak(quiz.hint);};
+$('hint-audio').onclick=()=>{if(quiz?.hint&&!readsWordUnaided(quiz))speak(quiz.hint);};
 function resumeStory(fromHome=false){
  if(state.early.open)change(s=>{s.early.open=false;});
  const refresh=mode!=='story'||tab!=='play';
@@ -1153,8 +1196,10 @@ function selectWordQuiz(option){
  renderWordQuiz();
  if(right)$('word-quiz-next').focus();
  else $('word-quiz-choices').querySelector('.try-again').focus();
- sayChoice(option.word,right||firstTry?[response]:[]);
- if(right){const solvedRound=wordRound;queueAutoNext($('word-quiz-next'),()=>tab==='word-quiz'&&wordRound===solvedRound&&solvedRound.solved);}
+ let reactionStarted=false;
+ const callbacks=right?{started:clip=>{if(clip===response)reactionStarted=true;}}:{};
+ sayChoice(option.word,right||firstTry?[response]:[],callbacks);
+ if(right){const solvedRound=wordRound;queueAutoNext($('word-quiz-next'),()=>tab==='word-quiz'&&wordRound===solvedRound&&solvedRound.solved,()=>reactionStarted);}
 }
 function openWordQuiz(){
  audioRequest++;stopSound();openTab('word-quiz');

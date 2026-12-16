@@ -180,3 +180,22 @@ body[data-entry="intro"] .child-intro{
 #settings-return:not([hidden]){min-width:92px;min-height:44px;padding:7px 13px;margin-left:3px;border:0;border-radius:0;color:#422b18;box-shadow:none;background:var(--paint-plaque) center/100% 100% no-repeat}
 #settings-return[hidden]{display:none!important}
 #settings-return:focus-visible{outline:2px solid #604528;outline-offset:2px}
+
+
+/* Make the hatch reveal part of the naming moment. */
+#child-name-dialog{padding:clamp(12px,3.5vw,20px);background:linear-gradient(165deg,#fffbea,#fff0ca);max-height:calc(100dvh - 18px)}
+#child-name-dialog::backdrop{background:#27362578}
+#child-name-title{font-family:HanalDodum,system-ui,sans-serif;font-weight:bold}
+.hatch-reveal{position:relative;isolation:isolate;margin:0 auto 7px;width:min(100%,254px);text-align:center}
+.hatch-reveal::before{content:"";position:absolute;inset:0 13% 16%;z-index:-1;border-radius:50%;background:radial-gradient(ellipse,#fff3af 4%,#ffe99a59 49%,transparent 72%)}
+[data-habitat="sea"] .hatch-reveal::before{background:radial-gradient(ellipse,#c4f1e6 4%,#a1dfd35c 49%,transparent 72%)}
+#child-hatch-art{width:clamp(122px,39vw,192px);max-height:32dvh;height:auto;object-fit:contain;display:block;margin:auto;filter:drop-shadow(0 5px 5px #8b5e252e)}
+#child-name-dialog[open] #child-hatch-art{animation:hanal-hatch-peek 420ms cubic-bezier(.2,.75,.4,1.1) both}
+.hatch-sparkle{position:absolute;color:#ad721e;font:700 1.1rem/1 system-ui}
+.hatch-sparkle-one{top:23%;left:15%;transform:rotate(-14deg)}
+.hatch-sparkle-two{top:35%;right:16%;transform:rotate(12deg)}
+.hatch-child-line{margin:0 0 6px;font:700 clamp(1.1rem,5.5vw,1.36rem)/1.15 HanalVoice,HanalDodum,sans-serif;color:#71462e}
+@keyframes hanal-hatch-peek{from{transform:translateY(10px) scale(.92);opacity:.55}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){#child-name-dialog[open] #child-hatch-art{animation:none}}
+
+#owner-code-dialog{width:min(calc(100% - 24px),330px);padding:16px 20px;text-align:center;color:#422b18;background:#fff3d5;border:2px solid #bd9e62;border-radius:20px;box-shadow:0 9px 25px #24160c80}#owner-code-dialog::backdrop{background:#28332591}#owner-code-dialog h2{margin:0 0 9px;font-size:1.25rem}#owner-code-input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:6px 9px;color:inherit;background:#fffdf4;border:1px solid #b79462;border-radius:7px}#owner-code-result{margin:5px 0;color:#9a3929}
