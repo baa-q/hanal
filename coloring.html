@@ -322,7 +322,7 @@ function readCurrentPage({manual=false,opening=false}={}){
  readingRequested=true;
  const page=current,audio=new Audio();
  colorNarration=audio;
- audio.src=new URL('./color-story-'+(page+1)+'.mp3?v=1',document.baseURI).href;
+ audio.src=new URL('./color-story-'+(page+1)+'.mp3?v=46',document.baseURI).href;
  globalThis.HanalBgm?.narration(true);
  readButton.setAttribute('data-reading','');
  const finish=(failed)=>{
