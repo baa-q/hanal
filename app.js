@@ -93,7 +93,12 @@ function stopSound(){
 }
 let audioRequest=0;
 let countIntroQuestion=null;
-const commonSound=k=>globalThis.HanalJamoQwen?.[k]||globalThis.HanalCombineQwen?.[k]||(typeof k==='string'&&k.startsWith('quiz:beat:')?globalThis.HanalStageOneQwen?.[k]:undefined);
+const commonWord=k=>{
+ if(typeof k!=='string')return;
+ const word=k.replace(/^(?:library|trail:word|quiz:text|pick):/,'').trim().replace(/[.!?。！？]+$/,'').trim();
+ return globalThis.HanalWordQwen?.['library:'+word];
+};
+const commonSound=k=>commonWord(k)||globalThis.HanalJamoQwen?.[k]||globalThis.HanalCombineQwen?.[k]||(typeof k==='string'&&k.startsWith('quiz:beat:')?globalThis.HanalStageOneQwen?.[k]:undefined);
 const audioClip=k=>commonSound(k)||globalThis.HanalBookVoice?.[k]||globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 // The approved character performs the directions and reactions. Quiz targets have their own child-tone recordings.
 const characterAudio=Object.freeze({
@@ -1440,18 +1445,31 @@ function showChildHome(){
  audioRequest++;stopSound();
  childHome.showModal();$('child-home-title').focus({preventScroll:true});
 }
-$('world-menu').addEventListener('click',showChildHome);
+const settingsReturn=$('settings-return');
+const settingsLearning=drawer.querySelector('.adult-learning');
+const settingsDestinations=new Set(['play-tab','stage-tab','dex-tab','words-tab']);
+$('world-menu').addEventListener('click',()=>{settingsReturn.hidden=true;showChildHome();});
+settingsReturn.addEventListener('click',()=>{
+ settingsReturn.hidden=true;
+ showChildHome();
+ settingsLearning.open=true;
+ if(!drawer.open)drawer.showModal();
+ settingsLearning.querySelector('summary').focus({preventScroll:true});
+});
 $('child-play').addEventListener('click',()=>{
+ settingsReturn.hidden=true;
  childHome.close();
  if(tab==='play'){playQuestion(false,true);return;}
  if(state.course>=HangulCourse.total&&state.at>=8){startTrail(Boolean(state.early.open&&state.early.trail),true);return;}
  resumeStory(true);
 });
-$('child-book').addEventListener('click',()=>{childHome.close();openDiary(true,null,true);});
+$('child-book').addEventListener('click',()=>{settingsReturn.hidden=true;childHome.close();openDiary(true,null,true);});
 // Keep the forest home behind settings. Close both layers only when entering a different activity.
 $('child-grown').addEventListener('click',()=>{drawer.showModal();$('world-drawer-title').focus({preventScroll:true});});
 drawer.querySelector('nav').addEventListener('click',e=>{
- if(!e.target.closest('button'))return;
+ const target=e.target.closest('button');
+ if(!target)return;
+ settingsReturn.hidden=!settingsDestinations.has(target.id);
  drawer.close();
  if(childHome.open)childHome.close();
 },true);

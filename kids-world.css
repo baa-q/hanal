@@ -172,3 +172,11 @@ body[data-entry="intro"] .child-intro{
  body[data-entry="intro"] .child-intro{padding-bottom:12px}
  .child-intro-egg{height:clamp(95px,44svh,235px)}
 }
+
+/* Word quiz: use the same painted wooden back sign as the rest of the child navigation. */
+#word-quiz #word-quiz-back{display:block;width:min(100%,166px);min-height:44px;margin:12px 0 0;padding:6px 14px;border:0;border-radius:0;color:#422b18;box-shadow:none;background:var(--paint-plaque) center/100% 100% no-repeat}
+#word-quiz #word-quiz-back:focus-visible{outline:2px solid #604528;outline-offset:3px}
+
+#settings-return:not([hidden]){min-width:92px;min-height:44px;padding:7px 13px;margin-left:3px;border:0;border-radius:0;color:#422b18;box-shadow:none;background:var(--paint-plaque) center/100% 100% no-repeat}
+#settings-return[hidden]{display:none!important}
+#settings-return:focus-visible{outline:2px solid #604528;outline-offset:2px}
