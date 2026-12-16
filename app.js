@@ -91,6 +91,7 @@ function stopSound(){
  if('speechSynthesis' in window)speechSynthesis.cancel();
 }
 let audioRequest=0;
+let countIntroQuestion=null;
 const audioClip=k=>globalThis.HanalBookVoice?.[k]||globalThis.HanalShortQuizClips?.[k]||globalThis.HanalSentenceChoiceClips?.[k]||globalThis.HanalRouteClips?.[k]||globalThis.HanalChoiceClips?.[k]||globalThis.HanalWordPicturesClips?.[k]||globalThis.HanalTrailClips?.[k]||globalThis.HanalStorybookClips?.[k]||globalThis.HangulListeningClips?.[k]||globalThis.HangulQuizClips?.[k]||globalThis.HangulCurriculumClips?.[k]||globalThis.HangulClips?.[k];
 // The approved character performs the directions and reactions. Quiz targets have their own child-tone recordings.
 const characterAudio=Object.freeze({
@@ -138,7 +139,7 @@ function speak(t, announce=false, more=[], callbacks={}){
  function part(){
   if(request!==audioRequest)return false;
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
-  const next=queue.shift(),stageClip=stageOne&&globalThis.HanalStageOneQwen?.[next],clip=stageClip||(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
+  const next=queue.shift(),stageClip=(stageOne||(tab==='dex'&&set==='stage-sounds'&&next.startsWith('quiz:beat:')))&&globalThis.HanalStageOneQwen?.[next],clip=stageClip||(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
   const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
   const character=Object.hasOwn(characterAudio,next)&&!stageClip?characterAudio[next]:null;
   if(character){
@@ -664,7 +665,10 @@ function practiceMission(){
   say:label(answer),narration:'quiz:dex:short',tail:[label(answer)],opts:shuffled([answer,...rest]),answer,step:'도감 미니게임',mark:answer};
 }
 function openTab(next){
- if(next!==tab)cancelAutoNext();
+ if(next!==tab){
+  cancelAutoNext();
+  if(next==='play')countIntroQuestion=null;
+ }
  tab=next;
  document.body.dataset.tab=next;
  const playing=next==='play',wordQuiz=next==='word-quiz';
@@ -686,6 +690,21 @@ function openTab(next){
  garden();
 }
 function renderDex(){
+ const stages=set==='stage-sounds';
+ $('dex-help').textContent=stages?'1단계 퀴즈와 같은 소리예요. 글자를 누르면 들을 수 있어요.':'카드를 누르면 글자 이름을 볼 수 있어요.';
+ $('practice').hidden=stages;
+ if(stages){
+  const list=Object.keys(globalThis.HanalStageOneQwen||{}).filter(k=>k.startsWith('quiz:beat:')).sort((a,b)=>a.localeCompare(b,'ko'));
+  $('dex-grid').replaceChildren(...list.map(key=>{
+   const b=document.createElement('button'),c=key.slice('quiz:beat:'.length);
+   b.type='button';b.textContent=c;b.setAttribute('aria-label',c+' 소리 듣기');
+   b.onclick=()=>{if(state.muted&&!unmuteReading())return;$('letter-info').textContent=c;speak(key);};
+   return b;
+  }));
+  for(const k of ['consonants','vowels','stage-sounds'])$(k).setAttribute('aria-pressed',String(set===k));
+  return;
+ }
+
  const els=(set==='vowels'?vowels:cons).map(c=>{
   const b=document.createElement('button'),n=document.createElement('small');
   b.type='button';b.textContent=c;
@@ -696,7 +715,7 @@ function renderDex(){
   return b;
  });
  $('dex-grid').replaceChildren(...els);
- for(const k of ['consonants','vowels'])$(k).setAttribute('aria-pressed',String(set===k));
+ for(const k of ['consonants','vowels','stage-sounds'])$(k).setAttribute('aria-pressed',String(set===k));
 }
 const reactionLines={"feedback:found":"찾았어! 잘했어!","feedback:found2":"찾았어! 잘했어!","feedback:found3":"찾았어! 잘했어!","feedback:found4":"찾았어! 잘했어!","feedback:heard":"잘 들었어!","feedback:heard2":"맞았어!","feedback:heard3":"정답!","feedback:joined":"완성이야!","feedback:joined2":"글자가 됐어!","feedback:joined3":"잘 만들었어!","feedback:hatch":"어? 나 나왔어!","feedback:gift":"선물 고마워!","feedback:gift2":"마음에 들어!","feedback:gift3":"고마워!","feedback:retry":"한 번 더!"};
 const reactionGroups={
@@ -997,7 +1016,11 @@ function playQuestion(fromButton=false,fromHome=false){
  if(state.muted&&(!fromButton||!unmuteReading()))return;
  const q=quiz,narration=q.narration,visual=mainVisual;
  const narrationKey=Object.hasOwn(characterAudio,narration)||audioClip(narration)?narration:q.prompt;
- const speech=[narrationKey,...(q.dots&&globalThis.HanalStageOneQwen?.['quiz:count:ask']?['quiz:count:ask']:[]),...(q.tail||[])];
+ const countAsk=q.dots&&globalThis.HanalStageOneQwen?.['quiz:count:ask'];
+ if(!q.dots)countIntroQuestion=null;
+ else if(countIntroQuestion===null)countIntroQuestion=q;
+ const fullPrompt=!countAsk||countIntroQuestion===q;
+ const speech=[...(fullPrompt?[narrationKey]:[]),...(countAsk?['quiz:count:ask']:[]),...(q.tail||[])];
  if(fromHome&&!greetedThisVisit){
   greetedThisVisit=true;
   speech.unshift('emotion:hello');
@@ -1031,8 +1054,8 @@ for(const [key,meta] of Object.entries(HangulCourse.specs)){
  button.append(rank,name,detail);$('advanced-stage-grid').append(button);
 }
 for(const b of $('stages').querySelectorAll('[data-chapter]'))b.onclick=()=>startChapter(b.dataset.chapter);
-$('dex-tab').onclick=()=>{audioRequest++;stopSound();openTab('dex');};
-for(const k of ['consonants','vowels'])$(k).onclick=()=>{set=k;$('letter-info').textContent='';renderDex();};
+$('dex-tab').onclick=()=>{audioRequest++;stopSound();$('letter-info').textContent='';openTab('dex');};
+for(const k of ['consonants','vowels','stage-sounds'])$(k).onclick=()=>{audioRequest++;stopSound();set=k;$('letter-info').textContent='';renderDex();};
 $('practice').onclick=()=>{mode='practice';chapter=null;openTab('play');nextPractice();$('play-title').setAttribute('tabindex','-1');$('play-title').focus();};
 function resetForest(){resetWordQuiz();const history=[...state.early.history],previous=state.early.main;state=fresh(Date.now()+'-'+Math.random().toString(36).slice(2));state.early.history=history.length?history:(previous?[previous]:[]);assignMain(state);mode='story';chapter=null;audioRequest++;stopSound();write();soundButton();openTab('play');nextStory();}
 const forestResetDialog=$('world-reset-confirm');
