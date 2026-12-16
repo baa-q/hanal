@@ -23,6 +23,7 @@ const names='기역 니은 디귿 리을 미음 비읍 시옷 이응 지읒 치�
 const vowels=[...'ㅏㅑㅓㅕㅗㅛㅜㅠㅡㅣㅐㅒㅔㅖㅘㅙㅚㅝㅞㅟㅢ'];
 const voices='아 야 어 여 오 요 우 유 으 이 애 얘 에 예 와 왜 외 워 웨 위 의'.split(' ');
 const sounds=[...names,...voices], all=[...cons,...vowels], label=c=>sounds[all.indexOf(c)];
+const jamoVoice=c=>globalThis.HanalJamoQwen?.['jamo:'+c]?'jamo:'+c:label(c);
 const words=[['바나나','🍌'],['나비','🦋'],['나무','🌳'],['바다','🌊'],['고구마','🍠']];
 const newEarly=()=>({version:4,position:0,main:null,history:[],trail:null,open:false,recent:[],checks:{},tries:{}});
 const fresh=(epoch='')=>({epoch,at:0,word:0,fed:0,course:0,marks:{},vocab:{},diary:[],muted:false,species:null,growth:null,habitat:'island',seaSpecies:null,seaStart:0,islandChoice:null,seaChoice:null,petNames:{},early:newEarly()});
@@ -139,7 +140,8 @@ function speak(t, announce=false, more=[], callbacks={}){
  function part(){
   if(request!==audioRequest)return false;
   if(state.muted||!queue.length){voiceBusy=false;window.HanalBgm?.narration(false);if(!state.muted)callbacks.complete?.();return false;}
-  const next=queue.shift(),stageClip=(stageOne||(tab==='dex'&&set==='stage-sounds'&&next.startsWith('quiz:beat:')))&&globalThis.HanalStageOneQwen?.[next],clip=stageClip||(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
+  const next=queue.shift(),shareSyllable=next.startsWith('quiz:beat:')&&((tab==='play'&&(quiz?.combine||quiz?.gift))||(tab==='dex'&&set==='stage-sounds'));
+  const stageClip=(stageOne||shareSyllable)&&globalThis.HanalStageOneQwen?.[next],clip=globalThis.HanalJamoQwen?.[next]||stageClip||(quizSpeech&&globalThis.HanalQuizKidVoice?.[next])||audioClip(next);
   const failure=()=>{if(request!==audioRequest)return;voiceBusy=false;window.HanalBgm?.narration(false);if(announce&&!done)setFeedbackLine('feedback','소리가 안 나면 다시 듣거나 글자로 풀어 봐요.');callbacks.failed?.();};
   const character=Object.hasOwn(characterAudio,next)&&!stageClip?characterAudio[next]:null;
   if(character){
@@ -178,8 +180,9 @@ function speak(t, announce=false, more=[], callbacks={}){
  return part();
 }
 function choiceVoice(value){
- if(all.includes(value))return [label(value)];
- const word=value.trim();
+ if(all.includes(value))return [tab==='play'&&quiz?.letterCards?jamoVoice(value):label(value)];
+ const word=value.trim(),beat='quiz:beat:'+word;
+ if(tab==='play'&&quiz?.gift&&globalThis.HanalStageOneQwen?.[beat])return [beat];
  const key=[word,'library:'+word,'trail:word:'+word,'quiz:text:'+word,'quiz:text:'+word+'.','quiz:beat:'+word,'pick:'+word].find(k=>audioClip(k));
  if(key)return [key];
  const letters=[...word].map(c=>'quiz:beat:'+c);
@@ -471,14 +474,14 @@ const sameVowel=['ㅐㅔ','ㅒㅖ','ㅙㅚㅞ'];
 function cardQuestion(answer,group){
  const consonant=cons.includes(answer),similar=consonant?'':(sameVowel.find(x=>x.includes(answer))||'');
  return {id:answer,title:consonant?'자음을 찾아요':'모음을 찾아요',prompt:consonant?'부르는 자음을 골라 봐.':'어떤 모음이 들려?',
-  narration:consonant?'quiz:consonant':'quiz:vowel',tail:[label(answer)],
+  narration:consonant?'quiz:consonant':'quiz:vowel',tail:[jamoVoice(answer)],letterCards:true,
   opts:shuffled([answer,...shuffled(group.filter(x=>x!==answer&&!similar.includes(x))).slice(0,2)]),answer,mark:answer,step:'02 · 글자 조각'};
 }
 const pairs=(letters,shapes)=>letters.flatMap(c=>shapes.map(v=>c+v));
 function combineQuestion(pair,consonants=introCons,shapes=introVowels){
  const [c,v]=pair,word=HangulCourse.hangul(c,v);
- return {id:word,title:word+'를 만들어요',prompt:'자음, 모음 순서로 골라 봐.',
-  narration:'quiz:combine',tail:[label(c),label(v)],seq:[c,v],word,combine:down.has(v)?'down':'across',step:'03 · 알 깨우기',
+ return {id:word,title:'소리를 글자로 만들어요',prompt:'소리를 듣고 자음, 모음 순서로 골라 봐.',
+  narration:'quiz:combine',tail:beats(word),seq:[c,v],word,combine:down.has(v)?'down':'across',step:'03 · 알 깨우기',
   opts:shuffled([c,v,...shuffled(consonants.filter(x=>x!==c)).slice(0,1),...shuffled(shapes.filter(x=>x!==v)).slice(0,1)])};
 }
 const giftIntros=['글자를 차례로 골라 봐.','잘 듣고 글자를 이어 봐.','단어를 만들어 봐.','글자 카드를 순서대로 눌러 봐.'];
@@ -625,7 +628,11 @@ function showChapter(){
  const draw=(xs)=>nextFromDeck(kind+':'+group,xs);
  if(kind==='sound')return showMission(countQuestion(draw(HangulCourse.listen.filter(w=>w.length===group))));
  if(kind==='cards'){const chars=group?vowels:cons;return showMission(cardQuestion(draw(chars),chars));}
- if(kind==='combine')return showMission(combineQuestion(draw(pairs(introCons,group?introDown:introAcross))));
+ if(kind==='combine'){
+  const options=pairs(introCons,group?introDown:introAcross),bank=globalThis.HanalStageOneQwen;
+  const playable=options.filter(([c,v])=>{const key='quiz:beat:'+HangulCourse.hangul(c,v);return bank?.[key]||globalThis.HanalQuizKidVoice?.[key]||audioClip(key);});
+  return showMission(combineQuestion(draw(playable.length?playable:options)));
+ }
  if(kind==='gift')return showMission(wordMission(draw(HangulCourse.open),index));
  if(advanced)return showMission(HangulCourse.question(kind,group,draw(HangulCourse.groups[kind][group]),shuffled));
 }
@@ -691,7 +698,7 @@ function openTab(next){
 }
 function renderDex(){
  const stages=set==='stage-sounds';
- $('dex-help').textContent=stages?'1단계 퀴즈와 같은 소리예요. 글자를 누르면 들을 수 있어요.':'카드를 누르면 글자 이름을 볼 수 있어요.';
+ $('dex-help').textContent=stages?'소리 놀이, 글자 만들기, 단어 만들기에서 쓰는 소리예요. 글자를 누르면 들을 수 있어요.':'카드를 누르면 글자 이름을 볼 수 있어요.';
  $('practice').hidden=stages;
  if(stages){
   const list=Object.keys(globalThis.HanalStageOneQwen||{}).filter(k=>k.startsWith('quiz:beat:')).sort((a,b)=>a.localeCompare(b,'ko'));
@@ -711,7 +718,7 @@ function renderDex(){
   const value=state.marks[c]||0;
   if(value){b.className=value===2?'known':'seen';n.textContent=value===2?'혼자 찾음':'만나 봄';b.append(n);}
   b.setAttribute('aria-label',c+' '+label(c)+(value===2?', 혼자 찾음':value===1?', 만나 봄':''));
-  b.onclick=()=>{mark(c,1);$('letter-info').textContent=c+' · '+label(c);speak(label(c));renderDex();$('dex-grid').children[(set==='vowels'?vowels:cons).indexOf(c)].focus();};
+  b.onclick=()=>{mark(c,1);$('letter-info').textContent=c+' · '+label(c);speak(jamoVoice(c));renderDex();$('dex-grid').children[(set==='vowels'?vowels:cons).indexOf(c)].focus();};
   return b;
  });
  $('dex-grid').replaceChildren(...els);
@@ -834,7 +841,7 @@ function queueAutoNext(button,stillCurrent){
 }
 let done=false, stamp=null, startedAudio=false, mainHeard=false, mainVisual=false;
 const hearingPrompts=new Set(['quiz:consonant','quiz:vowel','lesson:simple','lesson:hard-single','lesson:hard-double','listen-only:vowel']);
-const needsHearing=q=>!!q&&(q.dots||q.gift||hearingPrompts.has(q.narration));
+const needsHearing=q=>!!q&&(q.dots||q.gift||q.combine||hearingPrompts.has(q.narration));
 const canUseVisualMain=()=>needsHearing(quiz)&&!mainHeard&&!mainVisual;
 function mainListenControls(){
  const hasQuietOption=canUseVisualMain();
@@ -846,7 +853,7 @@ function visualMainQuestion(){
  audioRequest++;stopSound();mainVisual=true;
  const word=quiz.dots?[...quiz.id].join(' · '):quiz.mark||quiz.word||quiz.learn;
  fillLessonCard({...quiz,card:word});
- const prompt=quiz.dots?'글자 조각이 몇 개일까?':quiz.gift?'위 글자를 차례대로 골라요.':'위 글자를 보고 고르세요.';
+ const prompt=quiz.dots?'글자 조각이 몇 개일까?':quiz.gift?'위 글자를 차례대로 골라요.':quiz.combine?'위 글자를 보고 자음과 모음을 골라요.':'위 글자를 보고 고르세요.';
  setFeedbackLine('feedback',prompt);
  $('lesson-card').tabIndex=-1;
  $('lesson-card').focus({preventScroll:true});
