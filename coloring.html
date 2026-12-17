@@ -155,7 +155,57 @@ header a.story-icon{width:60px;height:51px;box-shadow:none;border:0;background:u
 /* Preserve the small top-right paint targets under the listening control on short phones. */
 @media(max-width:360px){#picture{margin-top:max(57px,calc(env(safe-area-inset-top) + 50px))}}
 </style>
-<link rel="stylesheet" href="./color-tray.css?v=2"><link rel="stylesheet" href="./hanal-type.css?v=2"><link rel="stylesheet" href="./hanal-touch.css?v=1"><script defer src="./hanal-touch.js?v=1"></script></head>
+<link rel="stylesheet" href="./color-tray.css?v=2">
+<style>
+/* Mobile landscape: keep the picture and every paint color in view. */
+@media screen and (orientation:landscape) and (min-width:500px) and (max-height:479px),
+       screen and (orientation:landscape) and (min-width:500px) and (pointer:coarse){
+ main{
+  --rail-width:clamp(96px,17vw,124px);
+  --edge-top:max(5px,env(safe-area-inset-top));
+  --edge-right:max(6px,env(safe-area-inset-right));
+  --edge-bottom:max(5px,env(safe-area-inset-bottom));
+  --edge-left:env(safe-area-inset-left);
+  width:min(100%,1400px);height:100svh;min-height:0;
+  padding:var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+ }
+ .workspace{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(138px,.54fr) var(--rail-width);
+  grid-template-rows:minmax(0,1fr) auto minmax(0,.65fr);
+ }
+ .board{display:contents}
+ #picture{grid-column:1;grid-row:1/4;min-height:0;margin:0}
+ .story,.story-nav{grid-column:2;align-self:stretch;background:none}
+ .story{grid-row:1;display:grid;align-content:end;padding:0 9px 4px}
+ .story strong{margin-bottom:4px}
+ #story-line{font-size:clamp(.93rem,2.08vw,1.24rem);line-height:1.42;margin:0 auto}
+ .story-nav{grid-row:2}
+ .panel{
+  grid-column:3;grid-row:1/4;align-self:safe center;
+  min-height:0;max-height:100%;overflow:auto;padding:3px 5px 0;background:none;
+ }
+ .palette-tray{width:100%;padding:3px 5px}
+ #palette{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #palette .swatch{min-height:clamp(30px,calc((100svh - 62px - var(--edge-top) - var(--edge-bottom))/6),44px)}
+ #palette .swatch span{width:min(100%,35px);height:clamp(17px,7svh,28px)}
+ .palette-tray + .color-grown-row{width:100%;gap:2px}
+ .color-grown-row #undo,.color-grown-row #color-grown{
+  flex:1;min-width:0;min-height:35px;height:35px;padding:1px;font-size:.63rem;white-space:nowrap;
+ }
+ .color-grown-row #undo span{display:none}
+ header{top:var(--edge-top);left:var(--edge-left);right:calc(var(--rail-width) + var(--edge-right));padding:2px 7px 0}
+}
+
+/* On taller touch screens don't make the paint pans phone-sized. */
+@media screen and (orientation:landscape) and (min-width:740px) and (min-height:480px) and (pointer:coarse){
+ main{--rail-width:clamp(134px,14vw,176px)}
+ #story-line{font-size:clamp(1.12rem,2.1vw,1.6rem)}
+ #palette .swatch{min-height:clamp(44px,8vh,65px)}
+ #palette .swatch span{width:min(100%,52px);height:clamp(31px,5vh,45px)}
+ .color-grown-row #undo,.color-grown-row #color-grown{height:44px;min-height:44px;font-size:.75rem}
+}
+</style>
+<link rel="stylesheet" href="./hanal-type.css?v=2"><link rel="stylesheet" href="./hanal-touch.css?v=1"><script defer src="./hanal-touch.js?v=1"></script></head>
 <body>
 <main>
 <header><h1 class="sr-only">한알 색칠동화책</h1><a class="story-icon" href="./?v=36&amp;home=1" aria-label="한알로 돌아가기" title="한알의 숲으로 돌아가기"><span class="sr-only">한알의 숲으로 돌아가기</span></a><button id="color-read-again" type="button" aria-label="이 장 다시 듣기" title="이 장 다시 듣기">다시 듣기</button></header>
