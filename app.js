@@ -18,10 +18,10 @@ $('owner-code-form').onsubmit=event=>{
  if(ownerCodeInput.value.trim().toLowerCase()!=='sijijeong'){
   $('owner-code-result').textContent='코드를 다시 확인해 주세요.';ownerCodeInput.select();return;
  }
- try{sessionStorage.setItem('hanal:local-review','v47');}catch{
+ try{sessionStorage.setItem('hanal:local-review','v48');}catch{
   $('owner-code-result').textContent='이 브라우저에서 검수실을 열 수 없어요.';return;
  }
- location.assign('./audio-review.html?v=47');
+ location.assign('./audio-review.html?v=57');
  ownerCodeDialog.close();
 };
 const KEY='hangul-al-friend.v1';

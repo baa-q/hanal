@@ -199,3 +199,8 @@ body[data-entry="intro"] .child-intro{
 @media(prefers-reduced-motion:reduce){#child-name-dialog[open] #child-hatch-art{animation:none}}
 
 #owner-code-dialog{width:min(calc(100% - 24px),330px);padding:16px 20px;text-align:center;color:#422b18;background:#fff3d5;border:2px solid #bd9e62;border-radius:20px;box-shadow:0 9px 25px #24160c80}#owner-code-dialog::backdrop{background:#28332591}#owner-code-dialog h2{margin:0 0 9px;font-size:1.25rem}#owner-code-input{font:inherit;font-size:16px;width:100%;min-height:44px;padding:6px 9px;color:inherit;background:#fffdf4;border:1px solid #b79462;border-radius:7px}#owner-code-result{margin:5px 0;color:#9a3929}
+
+/* Forest and sea: quiet background, directional watercolor character edge. */
+body:is([data-tab="play"],[data-tab="word-quiz"])::before{filter:saturate(.87) brightness(.965) blur(1.15px);inset:-3px}
+body:is([data-tab="play"],[data-tab="word-quiz"]):not([data-egg="true"]) .pet-scene.speaking .scene-art canvas{filter:url(#pet-directional-edge)}
+body:is([data-tab="play"],[data-tab="word-quiz"]) .pet-scene.speaking .scene-art::before{background:#40322466;filter:blur(6px)}

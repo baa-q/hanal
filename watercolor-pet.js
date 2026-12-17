@@ -5,7 +5,7 @@
  const sheet=new Image();
  sheet.addEventListener('load',()=>globalThis.dispatchEvent(new Event('hanal-pet-art-ready')));
  sheet.addEventListener('error',()=>globalThis.dispatchEvent(new Event('hanal-pet-art-ready')));
- sheet.src=new URL('./watercolor-pets.webp?v=1',document.currentScript.src).href;
+ sheet.src=new URL('./watercolor-pets.webp?v=2',document.currentScript.src).href;
  function paint(ctx,species,stage,sea=false){
   if(!sheet.complete||!sheet.naturalWidth)return false;
   const level=Math.min(8,Math.max(0,Math.floor(stage)||0));
